@@ -9,17 +9,47 @@ import { getHurtboxes } from '../game/hitboxes';
 import { hazardVfx, heroAbilityVfx, heroAuraVfx, type AbilityTag } from '../game/heroVfx';
 import type { HazardZoneEntity, HeroEntity, HeroId, ProjectileEntity } from '../game/types';
 
-const HEROES: HeroId[] = ['marrow', 'seraph', 'korak', 'vorg', 'bastion', 'vexia', 'xylar', 'caldris', 'vespra', 'vale'];
+const HEROES: HeroId[] = ['marrow', 'seraph', 'korak', 'vorg', 'bastion', 'vexia', 'xylar', 'caldris', 'vespra','vale','ysra','ferren','neris','oren','keth','vhor','silex','mote','rasp'];
 const PROJ: Record<HeroId, ProjectileEntity['kind']> = {
+  ysra: 'ysra',
+  ferren: 'ferren',
+  neris: 'neris',
+  oren: 'oren',
+  vhor: 'vhor',
+  silex: 'silex',
+  mote: 'mote',
+  rasp: 'rasp',
+  keth: 'keth',
+
   marrow: 'cleaver', seraph: 'revolver', korak: 'biobeam', vorg: 'sonic', bastion: 'mortar',
   vexia: 'revolver', xylar: 'dagger', caldris: 'soul_orb', vespra: 'venom_dart', vale: 'prism_lance',
 };
 const PROJ_COLOR: Record<HeroId, string> = {
+  ysra: '#8DDCFF',
+  ferren: '#FF843F',
+  neris: '#DB9AF5',
+  oren: '#FF6258',
+  vhor: '#C583FF',
+  silex: '#48F4DE',
+  mote: '#FFB532',
+  rasp: '#FF4564',
+  keth: '#D7FA50',
+
   marrow: '#10B981', seraph: '#FBBF24', korak: '#4ADE80', vorg: '#A855F7', bastion: '#F59E0B',
   vexia: '#F43F5E', xylar: '#38BDF8', caldris: '#2DD4BF', vespra: '#84CC16', vale: '#FDE047',
 };
 // [Q tag, E tag, which timer E turns on, hazard spawned by Q/E]
 const KIT: Record<HeroId, { q: AbilityTag; e: AbilityTag; eTimer?: keyof HeroEntity; hazard?: HazardZoneEntity['kind']; hazardOn?: 'q' | 'e'; qFollow?: AbilityTag }> = {
+  ysra: { q: 'field', e: 'pulse', hazard: 'ysra', hazardOn:'q' },
+  ferren: { q: 'field', e: 'pulse', hazard: 'ferren', hazardOn:'q' },
+  neris: { q: 'field', e: 'pulse', hazard: 'neris', hazardOn:'q' },
+  oren: { q: 'field', e: 'pulse', hazard: 'oren', hazardOn:'q' },
+  vhor: { q:'field', e:'pulse', hazard:'vhor',hazardOn:'q' },
+  silex: { q:'field', e:'pulse', hazard:'silex',hazardOn:'q' },
+  mote: { q:'field', e:'pulse', hazard:'mote',hazardOn:'q' },
+  rasp: { q:'field', e:'pulse', hazard:'rasp',hazardOn:'q' },
+  keth: { q: 'field', e: 'pulse', hazard: 'keth', hazardOn:'q' },
+
   marrow: { q: 'hook', qFollow: 'hook_hit', e: 'rot', eTimer: 'rotTimer' },
   seraph: { q: 'spear', e: 'aegis' },
   korak: { q: 'totem', e: 'drone' },
@@ -33,7 +63,7 @@ const KIT: Record<HeroId, { q: AbilityTag; e: AbilityTag; eTimer?: keyof HeroEnt
 };
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-canvas.width = 1500; canvas.height = 760;
+canvas.width = 1500; canvas.height = 1140;
 const ctx = canvas.getContext('2d')!;
 const ui = document.getElementById('ui')!;
 let slow = 1;
@@ -52,7 +82,7 @@ const sim = new ArenaSimulation('marrow', 'standard', true);
 const tmpl = sim.heroes[0];
 const cols = 5;
 const cw = canvas.width / SCALE / cols;
-const ch = canvas.height / SCALE / 2;
+const ch = canvas.height / SCALE / 3;
 const heroes: HeroEntity[] = (ONLY ? [ONLY] : HEROES).map((id, i) => ({
   ...tmpl, id: `fx_${id}`, heroId: id, name: id, team: 'blue', isPlayer: false,
   x: ONLY ? canvas.width / SCALE / 2 : (i % cols) * cw + cw * 0.3,

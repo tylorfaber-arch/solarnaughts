@@ -41,7 +41,27 @@ export interface SpeakerVoiceProfile {
   lines: VoiceLineEntry[];
 }
 
+function voice(speakerId:HeroId,displayName:string,title:string,accentColor:string,voiceName:PrebuiltVoiceName,style:string, lines:string[]):SpeakerVoiceProfile {
+  const triggers:ChampionVoiceTrigger[]=['select','spawn','skill1','skill2','kill','upgrade','recall','victory','defeat'];
+  return {speakerId,displayName,title,accentColor,voiceName,style,
+    lines:triggers.map((trigger,i)=>({id:speakerId+'_'+trigger+'_1',trigger,text:lines[i]}))};
+}
+
 export const SPEAKER_VOICE_PROFILES: Record<VoiceSpeakerId, SpeakerVoiceProfile> = {
+  ysra:voice('ysra','Abbess Ysra','THE WINTER VOW','#8DDCFF','Kore','A calm, commanding northern abbess',[
+    'I remember when the lake first answered.','The ice will bear us.','Be still.','Shelter in the snow.','Silence returns.','A vow renewed.','Home to the cloister.','The bells ring across the lake.','Winter will return.']),
+  ferren:voice('ferren','Brother Ferren','THE LAST SMITH','#FF843F','Fenrir','Warm, gravelly and good humoured blacksmith',[
+    'One coal is all I need.','Mind the sparks!','Ring the kiln bell!','Temper me in flame!','Back to ash.','A finer temper.','Stoke the hearth.','The forge still burns!','Save the last ember.']),
+  neris:voice('neris','Mother Neris','THE TIDE BELOW','#DB9AF5','Zephyr','A solemn, lilting distant sea priestess',[
+    'There is a chapel under every wave.','The tide comes in.','Down with the undertow.','Sing for the living!','Another voice.','The choir grows.','Back to shore.','The sea remembers our names.','Hush now. The tide will turn.']),
+  oren:voice('oren','Sir Oren','THE RED GAUNTLET','#FF6258','Charon','A quiet, weathered and resolute knight',[
+    'They took my arm. My oath is mine.','Behind me.','Break their line!','Hold the gate!','The road is clear.','Still my own hand.','Relieve the watch.','These gates stand.','I held as long as I could.']),
+  keth:voice('keth','Keth','THE SURVEYOR','#D7FA50','Puck','Clipped alien survey computer with exact, dry delivery',[
+    'Survey initiated. Structural faults detected.','Grid aligned.','Three points locked.','Disengage.','Signal lost.','Recalibrated.','Return vector.','Survey complete.','Unmapped variable.']),
+  vhor:voice('vhor','Vhor','THE WEIGHT OF WORLDS','#C583FF','Charon','Deep resonant machine bass',['I carried your moon.', 'Local gravity acquired.', 'Fall upward.', 'Light cannot leave.', 'Weight removed.', 'Mass acquired.', 'Returning to orbit.', 'Nothing left to carry.', 'Containment lost.']),
+  silex:voice('silex','Silex','THE GLASS HOUND','#48F4DE','Zephyr','Cool mirrored whispers',['I wear the sky.', 'Trace found.', 'Too slow.', 'Catch.', 'Only a reflection.', 'Sharpened.', 'Retracing steps.', 'Perfect clarity.', 'Glass breaks.']),
+  mote:voice('mote','Mote','THE THOUSAND','#FFB532','Puck','Many small voices in unison',['Vote carried. Descend.', 'All present.', 'Three volunteers.', 'Restarting.', 'Motion denied.', 'New consensus.', 'Reassemble.', 'Unanimous.', 'Count us again.']),
+  rasp:voice('rasp','Rasp','THE CARRION INDEX','#FF4564','Fenrir','Harsh metallic rasp',['I have a list.', 'Fresh inventory.', 'Marked for salvage.', 'Higher.', 'Collected.', 'Fitted.', 'To the roost.', 'Nothing wasted.', 'Leave the wings.']),
   announcer: {
     speakerId: 'announcer',
     displayName: 'Cathedral Herald',
@@ -312,7 +332,7 @@ export const SPEAKER_VOICE_PROFILES: Record<VoiceSpeakerId, SpeakerVoiceProfile>
       {
         id: 'vorg_select_1',
         trigger: 'select',
-        text: 'Neither prayer nor machine can save them from the Abyss.',
+        text: 'The Deep has heard my oath. Let the gates fall.',
       },
       {
         id: 'vorg_select_2',
@@ -384,7 +404,7 @@ export const SPEAKER_VOICE_PROFILES: Record<VoiceSpeakerId, SpeakerVoiceProfile>
       {
         id: 'bastion_select_2',
         trigger: 'select',
-        text: 'Mortar primed. Oath unbroken. Brother Bastion marches!',
+        text: 'Censer lit. Oath unbroken. Brother Bastion marches!',
       },
       {
         id: 'bastion_spawn_1',

@@ -1,3 +1,5 @@
+import {isInvader} from './types.ts';
+import { frontierHeroes, frontierStats, isFrontier } from './frontier.ts';
 import type {
   AscensionInfusionDef,
   ComputedHeroStats,
@@ -27,8 +29,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'THE ABYSSAL BUTCHER',
     faction: 'Primordial Pact',
     purity: 'hybrid',
-    disciplineLabel: 'Hybrid · Primordial × Cyber',
-    craftSummary: 'Plague-cursed executioner fused with alien pneumatic chain-winches and a plasma cleaver.',
+    disciplineLabel: 'Naught · Bound in chains',
+    craftSummary: 'The Legion bolted a winch into a captive executioner. The priests of the Deep taught him what to drag back through the breach.',
     role: 'Hook Bruiser',
     mobilityLabel: 'Heavy Stride',
     portrait: MARROW_PORTRAIT,
@@ -47,7 +49,7 @@ export const HERO_LIST: HeroDefinition[] = [
       keyLabel: 'LMB',
       description: 'Sweeping close-range piercing cleave that slices through crowds and drains essence.',
       cooldown: 0.42,
-      icon: 'bite',
+      icon: 'grasp',
     },
     skill1: {
       name: 'Abyssal Chain Hook',
@@ -228,9 +230,9 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'CYBER-SERAPH',
     faction: 'Sacred Order',
     purity: 'hybrid',
-    disciplineLabel: 'Hybrid · Sacred × Cyber',
-    craftSummary: 'Consecrated angel who can forge into either a Pure Holy Sky-DPS or a Winged Sanctuary Support.',
-    role: 'Sky DPS / Support',
+    disciplineLabel: 'Naught · Vow of light',
+    craftSummary: 'A cathedral healer volunteered for the ninth wing graft. Her engines carry her above the nave. The light that mends her allies comes from her vows.',
+    role: 'Aerial support',
     mobilityLabel: 'Halo Hover',
     portrait: SERAPH_PORTRAIT,
     accentColor: '#F59E0B',
@@ -429,8 +431,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'PURE WITCH DOCTOR',
     faction: 'Primordial Pact',
     purity: 'purist',
-    disciplineLabel: 'Purist · Pure Primordial',
-    craftSummary: 'Unaugmented master of bone, swamp hexes, and ancestral spirits. Zero alien tech.',
+    disciplineLabel: 'Human · Ancestor rites',
+    craftSummary: 'Korak keeps the names of the drowned on beads of bone. His ancestors answer with a blessing for friends and a hex for intruders.',
     role: 'Spirit Healer / Hex',
     mobilityLabel: 'Spirit Glide',
     portrait: KORAK_PORTRAIT,
@@ -630,8 +632,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'PURE WARLOCK',
     faction: 'Primordial Pact',
     purity: 'purist',
-    disciplineLabel: 'Purist · Pure Occult',
-    craftSummary: 'Pure pact-magic warlock who rejects faith and machines—build into Blink Executioner or Soul-Drain Tempest.',
+    disciplineLabel: 'Human · Abyssal covenant',
+    craftSummary: 'Vorg swore his shadow to the god beneath the crypt. He walks through the dark between two heartbeats.',
     role: 'Rift Assassin',
     mobilityLabel: 'Double Jump',
     portrait: VORG_PORTRAIT,
@@ -831,8 +833,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'PURE TEMPLAR',
     faction: 'Sacred Order',
     purity: 'purist',
-    disciplineLabel: 'Purist · Pure Sacred',
-    craftSummary: 'Unbroken cathedral juggernaut—build into an Immortal Raid-Boss Tank or Holy Siege Artillery.',
+    disciplineLabel: 'Human · Sunlit Order',
+    craftSummary: 'Bastion bears a great censer cast from the first cathedral bell. His order’s litany turns incense to holy fire.',
     role: 'Holy Tank / Artillery',
     mobilityLabel: 'Iron Vanguard',
     portrait: BASTION_PORTRAIT,
@@ -847,18 +849,18 @@ export const HERO_LIST: HeroDefinition[] = [
     width: 42,
     height: 52,
     primary: {
-      name: 'Censer Mortar',
+      name: 'Censer of Dawn',
       keyLabel: 'LMB',
-      description: 'Lobs heavy bouncing vessels of holy fire that detonate in consecrated splash AoE.',
+      description: 'Cast a bouncing ember from a blessed censer. It bursts into holy fire on impact.',
       cooldown: 0.56,
-      icon: 'mortar',
+      icon: 'censerLight',
     },
     skill1: {
-      name: 'Sanctified Clamp',
+      name: 'Saint’s Grasp',
       keyLabel: 'Q / RMB',
-      description: 'Crushes enemies directly ahead with blessed iron jaws, healing himself on hit.',
+      description: 'Call down a great hand of light in front of you. It crushes enemies and heals you on hit.',
       cooldown: 7.5,
-      icon: 'bite',
+      icon: 'grasp',
     },
     skill2: {
       name: 'Divine Reckoning',
@@ -876,9 +878,9 @@ export const HERO_LIST: HeroDefinition[] = [
         name: 'Cathedral Barrage',
         cost: 140,
         maxRank: 1,
-        summary: 'Increases consecrated mortar impact and splash.',
+        summary: 'Increases consecrated ember impact and splash.',
         perRankText: '+7 dmg · +16 splash',
-        capstoneText: 'Lobs 2 bouncing Censer Mortars in a staggered holy arc.',
+        capstoneText: 'Cast two bouncing embers in staggered arcs.',
         icon: 'damage',
       },
       {
@@ -889,9 +891,9 @@ export const HERO_LIST: HeroDefinition[] = [
         name: 'Siege Bombard',
         cost: 145,
         maxRank: 1,
-        summary: 'Lobs censer mortars rapidly down lanes.',
+        summary: 'Casts censer embers rapidly down lanes.',
         perRankText: '+18% fire rate',
-        capstoneText: 'Mortars bounce twice & deal +30% bonus damage to Towers and Cores.',
+        capstoneText: 'Embers bounce twice & deal +30% bonus damage to Towers and Cores.',
         icon: 'speed',
       },
       {
@@ -902,9 +904,9 @@ export const HERO_LIST: HeroDefinition[] = [
         name: 'Consecrated Balm',
         cost: 150,
         maxRank: 1,
-        summary: 'Mortar fire coats the ground in slowing holy oil.',
+        summary: 'Holy fire coats the ground in slowing holy oil.',
         perRankText: '+0.8s slow',
-        capstoneText: 'Mortar splashes heal nearby allied champions for +16 HP.',
+        capstoneText: 'Holy embers heal nearby allied champions for +16 HP.',
         icon: 'heal',
       },
       {
@@ -915,9 +917,9 @@ export const HERO_LIST: HeroDefinition[] = [
         name: 'Martyr’s Vow',
         cost: 160,
         maxRank: 1,
-        summary: 'Killing creeps or heroes with Clamp permanently raises Max HP.',
+        summary: 'Killing creeps or heroes with Grasp permanently raises Max HP.',
         perRankText: '+16 perm Max HP/kill',
-        capstoneText: 'Clamp kills grant +25 Relic & double HP stacks (+32) on hero kills.',
+        capstoneText: 'Grasp kills grant +25 Relic & double HP stacks (+32) on hero kills.',
         icon: 'special',
       },
       {
@@ -928,9 +930,9 @@ export const HERO_LIST: HeroDefinition[] = [
         name: 'Blessed Banquet',
         cost: 145,
         maxRank: 1,
-        summary: 'Boosts Clamp crushing damage and self-heal.',
+        summary: 'Boosts Grasp crushing damage and self-heal.',
         perRankText: '+22 dmg · +28 heal',
-        capstoneText: 'Clamping an enemy hero stuns them for 0.65s & grants +55 Shield.',
+        capstoneText: 'Grasping an enemy hero stuns them for 0.65s & grants +55 Shield.',
         icon: 'heal',
       },
       {
@@ -941,9 +943,9 @@ export const HERO_LIST: HeroDefinition[] = [
         name: 'Inquisitorial Grip',
         cost: 140,
         maxRank: 1,
-        summary: 'Cuts Clamp cooldown for constant frontline sustain.',
-        perRankText: '-1.3s Clamp CD',
-        capstoneText: 'Expands Sanctified Clamp reach by +45px in a wide frontal sweep.',
+        summary: 'Cuts Grasp cooldown for constant frontline sustain.',
+        perRankText: '-1.3s Grasp CD',
+        capstoneText: 'Expands Saint’s Grasp reach by +45px in a wide frontal sweep.',
         icon: 'cooldown',
       },
       {
@@ -1032,8 +1034,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'XENO-INQUISITOR',
     faction: 'Sacred Order',
     purity: 'hybrid',
-    disciplineLabel: 'Hybrid · Sacred × Cyber',
-    craftSummary: 'Witch-hunter who turned salvaged alien rail-crossbows into either Precision Marksman DPS or Demolition Siege.',
+    disciplineLabel: 'Naught · Chosen graft',
+    craftSummary: 'Vexia took the sight from a fallen scout and had it grafted to her eye. She still blesses every bolt before the hunt.',
     role: 'Marksman / Siege',
     mobilityLabel: 'Double Jump',
     portrait: VEXIA_PORTRAIT,
@@ -1233,9 +1235,9 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'PURE XENO-TECH',
     faction: 'Xeno-Tech Legion',
     purity: 'purist',
-    disciplineLabel: 'Purist · Pure Cyber-Alien',
-    craftSummary: 'Pure extraterrestrial infiltrator—build into a One-Shot Stealth Assassin or Gravity Vortex Disruptor.',
-    role: 'Void Assassin / Control',
+    disciplineLabel: 'Invader · Infiltration unit',
+    craftSummary: 'Xylar bends light around a chitin shell. A gravity projector gathers prey within reach of paired hard-light blades.',
+    role: 'Stealth / Control',
     mobilityLabel: 'Double Jump',
     portrait: XYLAR_PORTRAIT,
     accentColor: '#38BDF8',
@@ -1265,7 +1267,7 @@ export const HERO_LIST: HeroDefinition[] = [
     skill2: {
       name: 'Phase-Shift Cloak',
       keyLabel: 'E / SHIFT',
-      description: 'Bends light to vanish for 3.6s with +32% speed; your next strike erupts in devastating bonus crit damage.',
+      description: 'Bend light for 3.6s and move 32% faster. The next strike releases a critical burst.',
       cooldown: 9.5,
       icon: 'cloak',
     },
@@ -1434,8 +1436,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'CYBER-NECROMANCER',
     faction: 'Xeno-Tech Legion',
     purity: 'hybrid',
-    disciplineLabel: 'Hybrid · Primordial × Cyber',
-    craftSummary: 'Undying sorcerer—build into Sky-Beam Orbital Artillery or an Undead Bone-Borg Legion Commander.',
+    disciplineLabel: 'Naught · Willing defector',
+    craftSummary: 'Once the keeper of the royal tombs, Caldris traded his body for a link to the fleet. His funeral rites now call the dead into iron frames.',
     role: 'Artillery / Summoner',
     mobilityLabel: 'Grave Float',
     portrait: CALDRIS_PORTRAIT,
@@ -1635,9 +1637,9 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'BLIGHT ALCHEMIST',
     faction: 'Primordial Pact',
     purity: 'hybrid',
-    disciplineLabel: 'Hybrid · Primordial × Sacred',
-    craftSummary: 'Gothic plague-doctor apothecary—stack virulent Venom toxins up to 5×, blanket lanes in Miasma clouds, and detonate Contagion waves.',
-    role: 'DoT Alchemist / Control',
+    disciplineLabel: 'Human · Two faiths',
+    craftSummary: 'Vespra learned the prayers of the sickhouse and the forbidden rites of the marsh. The same censer carries both.',
+    role: 'Venom / Control',
     mobilityLabel: 'Double Jump',
     portrait: VESPRA_PORTRAIT,
     accentColor: '#84CC16',
@@ -1653,7 +1655,7 @@ export const HERO_LIST: HeroDefinition[] = [
     primary: {
       name: 'Venom Needle-Dart',
       keyLabel: 'LMB',
-      description: 'Fires pressurized glass toxin darts that apply stacking Venom DoT (up to 5 stacks over 4s).',
+      description: 'Fires blessed glass toxin darts that apply stacking Venom DoT (up to 5 stacks over 4s).',
       cooldown: 0.27,
       icon: 'censer',
     },
@@ -1836,8 +1838,8 @@ export const HERO_LIST: HeroDefinition[] = [
     codename: 'CHRONO-DUELIST',
     faction: 'Xeno-Tech Legion',
     purity: 'hybrid',
-    disciplineLabel: 'Hybrid · Sacred × Cyber',
-    craftSummary: 'Gilded chronomancer marksman—ignite foes with Solar Burn DoT, scorch objectives with Sundial Flares, and outplay dives with Chrono-Blink.',
+    disciplineLabel: 'Naught · Stolen hours',
+    craftSummary: 'The invaders bound a sun priest to their time engine. Vale escaped with three seconds of borrowed time and a spark of the sacred sun.',
     role: 'Burn Marksman / Blink',
     mobilityLabel: 'Double Jump + Blink',
     portrait: VALE_PORTRAIT,
@@ -2031,6 +2033,7 @@ export const HERO_LIST: HeroDefinition[] = [
       },
     ],
   },
+  ...frontierHeroes,
 ];
 
 export const HERO_MAP: Record<HeroId, HeroDefinition> = HERO_LIST.reduce(
@@ -2040,6 +2043,12 @@ export const HERO_MAP: Record<HeroId, HeroDefinition> = HERO_LIST.reduce(
   },
   {} as Record<HeroId, HeroDefinition>
 );
+
+// Allegiance is separate from origin. The Pact includes unmodified humans and Naughts.
+export function origin(id: HeroId): 'human' | 'naught' | 'invader' {
+  if (isInvader(id)) return 'invader';
+  return HERO_MAP[id].upgrades.some(node => node.aspect === 'cyber') ? 'naught' : 'human';
+}
 
 export const TALENT_FORGE_TIERS = [220, 340, 480, 640] as const;
 export const OVERCLOCK_FORGE_COST = 800;
@@ -2091,6 +2100,22 @@ export const ASCENSION_INFUSIONS: AscensionInfusionDef[] = [
     icon: 'burst',
   },
 ];
+
+// Cosmetic naming only. The server always uses the same infusion IDs, costs and bonuses.
+const traditionNames = {
+  sacred: ['Wrath of Dawn','Vow of Stone','Quickening Hymn','Judgment Bell'],
+  primordial: ['Deep Hunger','Undying Flesh','Tide of Time','Grave Quake'],
+  cyber: ['Output Surge','Adaptive Plating','Reflex Array','Siege Protocol'],
+};
+
+export function infusionsFor(id:HeroId): AscensionInfusionDef[] {
+  const native = HERO_MAP[id].upgrades[0].aspect;
+  return ASCENSION_INFUSIONS.map((inf,i)=>{
+    const aspect = HERO_MAP[id].upgrades.some(node=>node.aspect===inf.aspect) ? inf.aspect : native;
+    return {...inf,aspect,name:traditionNames[aspect][i],
+      instantBonusText:inf.instantBonusText.replace('Sanctuary Shield','shield').replace('Crusaders','lane units')};
+  });
+}
 
 export function getForgedRowStatus(
   upgrades: Record<string, number>,
@@ -2531,6 +2556,8 @@ export function computeHeroStats(
     stats.hpRegenPerSec += r('vl_u2') * 4.0;
     stats.passiveSolarPerSec += r('vl_u3') * 1.5;
   }
+
+  if (isFrontier(heroId)) frontierStats(heroId, stats);
 
   // Endless Late-Game Ascension Infusion Scaling (Maxed-Gold Relic Sinks)
   const wrathStacks = Math.max(0, Math.floor(ranks['asc_wrath'] ?? 0));

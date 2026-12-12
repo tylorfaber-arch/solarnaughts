@@ -1,3 +1,6 @@
+export const invaderIds = ['xylar','keth','vhor','silex','mote','rasp'] as const satisfies readonly HeroId[];
+export const isInvader = (id:string) => invaderIds.some(key=>key===id);
+
 export type HeroId =
   | 'seraph'
   | 'korak'
@@ -8,7 +11,7 @@ export type HeroId =
   | 'xylar'
   | 'caldris'
   | 'vespra'
-  | 'vale';
+  | 'vale' | 'ysra' | 'ferren' | 'neris' | 'oren' | 'keth' | 'vhor' | 'silex' | 'mote' | 'rasp';
 
 export type Team = 'blue' | 'red';
 export type Difficulty = 'casual' | 'standard' | 'veteran';
@@ -73,7 +76,36 @@ export interface AbilityMeta {
     | 'censer'
     | 'contagion'
     | 'flare'
-    | 'blink';
+    | 'blink'
+    | 'frost'
+    | 'stillwater'
+    | 'veil'
+    | 'coal'
+    | 'kiln'
+    | 'temper'
+    | 'pearl'
+    | 'undertow'
+    | 'choir'
+    | 'piston'
+    | 'ram'
+    | 'gate'
+    | 'massShot'
+    | 'invert'
+    | 'horizon'
+    | 'glassShot'
+    | 'fold'
+    | 'mirror'
+    | 'worker'
+    | 'hive'
+    | 'restart'
+    | 'quill'
+    | 'cull'
+    | 'vault'
+    | 'tracer'
+    | 'triangulate'
+    | 'thrust'
+    | 'grasp'
+    | 'censerLight';
 }
 
 export interface HeroDefinition {
@@ -207,10 +239,11 @@ export interface HookEntity {
 }
 
 export interface HazardZoneEntity {
+  slowDuration?: number;
   id: string;
   ownerId: string;
   team: Team;
-  kind: 'orbital_smite' | 'singularity' | 'plague_cloud' | 'solar_flare';
+  kind: 'orbital_smite' | 'singularity' | 'plague_cloud' | 'solar_flare' | 'ysra' | 'ferren' | 'neris' | 'oren' | 'keth' | 'vhor' | 'silex' | 'mote' | 'rasp';
   x: number;
   y: number;
   radius: number;
@@ -420,7 +453,7 @@ export interface ProjectileEntity {
     | 'venom_dart'
     | 'censer_bomb'
     | 'prism_lance'
-    | 'solar_disc';
+    | 'solar_disc' | 'ysra' | 'ferren' | 'neris' | 'oren' | 'keth' | 'vhor' | 'silex' | 'mote' | 'rasp';
   x: number;
   y: number;
   vx: number;

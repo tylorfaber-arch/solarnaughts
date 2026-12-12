@@ -6,7 +6,7 @@ import { ensureArenaArtLoaded } from '../game/sprites';
 import { vfxBeginFrame, vfxDrawParticles } from '../game/vfx';
 import type { HeroEntity, HeroId } from '../game/types';
 
-const HEROES: HeroId[] = ['marrow','seraph','korak','vorg','bastion','vexia','xylar','caldris','vespra','vale'];
+const HEROES: HeroId[] = ['marrow','seraph','korak','vorg','bastion','vexia','xylar','caldris','vespra','vale','ysra','ferren','neris','oren','keth','vhor','silex','mote','rasp'];
 const STATES = ['idle','run','jump','attack','attack-spam','cast1','cast2','hurt','run+attack'] as const;
 type S = typeof STATES[number];
 

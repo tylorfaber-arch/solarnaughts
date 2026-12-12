@@ -1,3 +1,4 @@
+import { HERO_MAP } from './heroes';
 /**
  * Per-hero signature effects, built on the particle system in vfx.ts.
  *
@@ -64,6 +65,12 @@ export function heroMuzzle(heroId: HeroId, x: number, y: number, angle: number):
     return { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp };
   };
   switch (heroId) {
+    case 'ysra': case 'neris': case 'ferren': case 'oren': case 'keth': case 'vhor': case 'silex': case 'mote': case 'rasp': {
+      const color=HERO_MAP[heroId].accentColor;
+      flash(x,y,heroId==='keth'?14:23,color,0.1);
+      burst(x,y,4,color,{kind:heroId==='ysra'?'shard':heroId==='ferren'?'ember':heroId==='neris'?'bubble':'spark',life:[0.09,0.2],speed:[60,130]});
+      break;
+    }
     case 'seraph': // holy glaive: gold flash, white feathers drift off the muzzle
       flash(x, y, 34, '#FDE68A', 0.12);
       for (let i = 0; i < 3; i++) emit({ kind: 'feather', x, y, ...fwd(rand(40, 90), 1.2), size: rand(2.5, 3.5), life: rand(0.4, 0.7), color: '#FEF3C7', grav: 30, drag: 2.5, spin: rand(-6, 6) });
@@ -140,7 +147,7 @@ export function heroSlash(heroId: HeroId, x: number, y: number, angle: number, c
 
 export type AbilityTag =
   | 'dynamite' | 'bull' | 'dash' | 'spin' | 'bite' | 'meltdown' | 'totem' | 'drone' | 'hook' | 'hook_hit'
-  | 'rot' | 'spear' | 'aegis' | 'vortex' | 'cloak' | 'orbital' | 'undead' | 'censer' | 'contagion' | 'flare' | 'blink';
+  | 'rot' | 'spear' | 'aegis' | 'vortex' | 'cloak' | 'orbital' | 'undead' | 'censer' | 'contagion' | 'flare' | 'blink' | 'field' | 'pulse';
 
 /**
  * One-shot burst when an ability fires. `owner` (if known) supplies aim/facing so
@@ -150,6 +157,17 @@ export function heroAbilityVfx(tag: AbilityTag, x: number, y: number, owner?: He
   const aim = owner?.aimAngle ?? 0;
   const feet = y + (owner ? owner.h / 2 : 20);
   switch (tag) {
+    case 'field': case 'pulse': {
+      if (!owner) break;
+      const id=owner.heroId;
+      const color=HERO_MAP[id].accentColor;
+      const pulse=tag==='pulse';
+      flash(x,y,pulse?44:25,color);
+      if (pulse) shock(x,y,80,color,0.3);
+      burst(x,y,pulse?18:7,color,{kind:id==='ysra'?'shard':id==='neris'?'wisp':id==='ferren'?'ember':'spark',
+        speed:pulse?[130,340]:[55,150],white:4,grav:id==='ferren'?-210:115});
+      break;
+    }
     // Marrow
     case 'hook':
       flash(x + Math.cos(aim) * 20, y + Math.sin(aim) * 20, 30, '#94A3B8', 0.12);
@@ -204,7 +222,10 @@ export function heroAbilityVfx(tag: AbilityTag, x: number, y: number, owner?: He
       break;
     // Bastion
     case 'bite': {
-      const fx = x + (owner?.facing ?? 1) * 40;
+      const fx = x;
+      for (let finger = -2; finger <= 2; finger++) {
+        pillar(x+finger*12,y+10,5,90-Math.abs(finger)*14,'#FFE4A1',0.22);
+      }
       flash(fx, y, 50, '#FBBF24', 0.16);
       shock(fx, y, 44, '#FDE047', 0.25);
       burst(fx, y, 14, '#FDE047', { speed: [150, 320], white: 3 });

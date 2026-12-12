@@ -4,7 +4,7 @@ import { usePadMode } from './usePadMode';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Link2, Mic, MicOff, Music, Volume2, VolumeX } from 'lucide-react';
 import { gameAudio } from '../game/audio';
-import { computeHeroStats, HERO_LIST, KEY_ART_URL } from '../game/heroes';
+import { computeHeroStats, HERO_LIST, KEY_ART_URL, origin } from '../game/heroes';
 import { buildAbilityTooltip } from '../game/tooltips';
 import type { MatchMode, RoomSummary } from '../game/netTypes';
 import type { Difficulty, HeroId, Team } from '../game/types';
@@ -13,6 +13,16 @@ import { AbilitySvgIcon, RelicCorners, SolarnautsLogo } from './AbilityIcon';
 import { AbilityTooltipCard } from './TooltipCard';
 
 const practiceTips: Record<HeroId, string> = {
+  ysra: 'Land a needle as Stillwater forms. The ice freezes slowed enemies, even if an ally applied the slow.',
+  ferren: 'Temper gets stronger as your health falls. Ignite a group with it, then ring Kiln Bell.',
+  neris: 'Pull enemies toward your team, then sing Drowned Choir before they scatter.',
+  oren: 'Stand between the enemy and a wounded ally. Hold the Gate buys your ally room to escape.',
+  vhor: 'Let the volley enter your ring before eating it. Launch enemies to set up your allies.',
+  silex: 'Blink behind a group, then turn their shots back on them.',
+  mote: 'Lead your drones into a choke point. Reboot your team after they spend Q.',
+  rasp: 'Launch above your prey. Save Cull for a wounded target to chain kills.',
+  keth: 'Aim along a lane so all three strikes cover a retreat. Fire Reverse Thrust toward a pursuer to jump away.',
+
   marrow: 'Hook an enemy through a platform, then light Blight Furnace while they’re close.',
   seraph: 'Aim Judgment Spear into a clustered wave. Save Aegis Descent for the counterattack.',
   korak:
@@ -96,7 +106,7 @@ export function TitleScreen({
     return cleanRoom.length >= 2 ? cleanRoom : '';
   }, []);
 
-  const [purityFilter, setPurityFilter] = useState<'all' | 'purist' | 'hybrid'>('all');
+  const [originFilter, setOriginFilter] = useState<'all' | ReturnType<typeof origin>>('all');
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
@@ -152,7 +162,7 @@ export function TitleScreen({
   }, [activeHero]);
 
   const visibleHeroes =
-    purityFilter === 'all' ? HERO_LIST : HERO_LIST.filter((h) => h.purity === purityFilter);
+    originFilter === 'all' ? HERO_LIST : HERO_LIST.filter((h) => origin(h.id) === originFilter);
 
   const matchingRoom = rooms.find((r) => r.roomId === (roomCode.trim().toUpperCase() || 'SANCTUM-1'));
   const takenInRoom = new Set<HeroId>(matchingRoom?.takenHeroes ?? []);
@@ -272,22 +282,23 @@ export function TitleScreen({
         <section aria-label="Roster">
           <div className="roster-heading">
             <h2 className="font-display">Choose your champion</h2>
-            {/* Interactive Purist / Hybrid Filter */}
+            {/* Origin filter */}
             <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#090D18] border border-slate-800 text-xs">
               {(
                 [
                   { key: 'all', label: 'All' },
-                  { key: 'purist', label: 'Purists' },
-                  { key: 'hybrid', label: 'Hybrids' },
+                  { key: 'human', label: 'Humans' },
+                  { key: 'naught', label: 'Naughts' },
+                  { key: 'invader', label: 'Invaders' },
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
-                  aria-pressed={purityFilter === tab.key}
-                  onClick={() => setPurityFilter(tab.key)}
+                  aria-pressed={originFilter === tab.key}
+                  onClick={() => setOriginFilter(tab.key)}
                   className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    purityFilter === tab.key
+                    originFilter === tab.key
                       ? 'bg-[#192338] text-amber-300'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}

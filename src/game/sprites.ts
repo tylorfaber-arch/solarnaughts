@@ -1,6 +1,10 @@
+import { motion } from './motion';
 import type { HeroId } from './types';
 
 export interface ArticulatedHeroRig {
+  lining: HTMLCanvasElement;
+  arm: HTMLCanvasElement;
+  armFlash: HTMLCanvasElement;
   headRatio: number;
   waistRatio: number;
   isFloating: boolean;
@@ -45,6 +49,16 @@ export interface ArenaArtAssets {
 }
 
 const HERO_SPRITE_URLS: Record<HeroId, string> = {
+  ysra: '/src/assets/images/sprite_ysra.jpg',
+  ferren: '/src/assets/images/sprite_ferren.jpg',
+  neris: '/src/assets/images/sprite_neris.jpg',
+  oren: '/src/assets/images/sprite_oren.jpg',
+  vhor: '/src/assets/images/sprite_vhor.jpg',
+  silex: '/src/assets/images/sprite_silex.jpg',
+  mote: '/src/assets/images/sprite_mote.jpg',
+  rasp: '/src/assets/images/sprite_rasp.jpg',
+  keth: '/src/assets/images/sprite_keth.jpg',
+
   marrow: '/src/assets/images/sprite_marrow_1795469572432.jpg',
   seraph: '/src/assets/images/sprite_seraph_1795469572429.jpg',
   korak: '/src/assets/images/sprite_korak_1795469573103.jpg',
@@ -377,6 +391,16 @@ function loadRawImage(url: string, onLoad: (img: HTMLImageElement) => void): voi
 }
 
 const HERO_RIG_SPEC: Record<HeroId, { headRatio: number; waistRatio: number; isFloating: boolean }> = {
+  ysra: { headRatio: 0.26, waistRatio: 0.55, isFloating: false },
+  ferren: { headRatio: 0.26, waistRatio: 0.55, isFloating: false },
+  neris: { headRatio: 0.26, waistRatio: 0.55, isFloating: false },
+  oren: { headRatio: 0.26, waistRatio: 0.55, isFloating: false },
+  vhor: { headRatio: 0.34, waistRatio: 0.65, isFloating: false },
+  silex: { headRatio: 0.16, waistRatio: 0.49, isFloating: false },
+  mote: { headRatio: 0.12, waistRatio: 0.58, isFloating: true },
+  rasp: { headRatio: 0.19, waistRatio: 0.56, isFloating: false },
+  keth: { headRatio: 0.26, waistRatio: 0.55, isFloating: false },
+
   marrow: { headRatio: 0.31, waistRatio: 0.64, isFloating: false },
   seraph: { headRatio: 0.28, waistRatio: 0.6, isFloating: false },
   korak: { headRatio: 0.3, waistRatio: 0.58, isFloating: true },
@@ -414,13 +438,47 @@ function buildArticulatedHeroRig(sprite: ProcessedSprite, heroId: HeroId): Artic
   const w = sprite.width;
   const h = sprite.height;
 
-  const srcCtx = sprite.canvas.getContext('2d', { willReadFrequently: true });
-  if (!srcCtx) return undefined;
+  // Separate the full sleeve and prop before splitting head, trunk and legs.
+  // Bake a shaded lining only behind the pixels the moving layer will uncover.
+  const m = motion[heroId];
+  const arm = document.createElement('canvas');
+  const base = document.createElement('canvas');
+  arm.width = base.width = w;
+  arm.height = base.height = h;
+  const limb = arm.getContext('2d');
+  const srcCtx = base.getContext('2d', { willReadFrequently: true });
+  if (!limb || !srcCtx) return undefined;
+  limb.scale(w / 240, h / 240);
+  limb.clip(new Path2D(m.mask));
+  limb.drawImage(sprite.canvas, 0, 0, 240, 240);
+  srcCtx.scale(w / 240, h / 240);
+  srcCtx.drawImage(sprite.canvas, 0, 0, 240, 240);
+  srcCtx.save();
+  srcCtx.clip(new Path2D(m.mask));
+  srcCtx.globalCompositeOperation = 'source-atop';
+  srcCtx.fillStyle = '#17161c';
+  srcCtx.fillRect(0, 0, 240, 240);
+  srcCtx.strokeStyle = '#443d38';
+  srcCtx.lineWidth = 2;
+  for (let y = 28; y < 220; y += 14) {
+    srcCtx.beginPath();
+    srcCtx.moveTo(0, y - 12);
+    srcCtx.quadraticCurveTo(120, y + 16, 240, y - 12);
+    srcCtx.stroke();
+  }
+  srcCtx.globalCompositeOperation = 'destination-out';
+  const outside = new Path2D(m.lining);
+  outside.rect(0, 0, 240, 240);
+  srcCtx.fill(outside, 'evenodd');
+  srcCtx.restore();
   const srcData = srcCtx.getImageData(0, 0, w, h).data;
 
   const headY = Math.round(h * spec.headRatio);
   const waistY = Math.round(h * spec.waistRatio);
-  const featherY = Math.max(4, Math.round(h * 0.045));
+  const featherY = Math.max(4, Math.round(h * 0.055));
+  // Keep loose cloak tails on the trunk instead of bisecting them at the hips.
+  const cloth = ['vorg','neris','oren','ysra','vexia','vespra','vale','keth'].includes(heroId);
+  const hem = (x:number) => waistY + (cloth ? Math.max(0,Math.abs(x/w-0.5)-0.18)*h*0.86 : 0);
   const featherX = Math.max(3, Math.round(w * 0.04));
 
   // Find weighted center X of lower-body pixels to cleanly bisect left & right legs
@@ -471,9 +529,9 @@ function buildArticulatedHeroRig(sprite: ProcessedSprite, heroId: HeroId): Artic
   const headCanvas = makeSlice((_x, y) => 1 - smoothstep(headY - featherY * 0.35, headY + featherY * 1.15, y));
 
   // Upper Torso slice (headY - feather -> waistY + feather)
-  const torsoCanvas = makeSlice((_x, y) => {
+  const torsoCanvas = makeSlice((x, y) => {
     const topFade = smoothstep(headY - featherY * 0.9, headY + featherY * 0.45, y);
-    const botFade = 1 - smoothstep(waistY - featherY * 0.3, waistY + featherY * 1.2, y);
+    const botFade = 1 - smoothstep(hem(x), hem(x) + featherY * 1.4, y);
     return topFade * botFade;
   });
 
@@ -481,7 +539,7 @@ function buildArticulatedHeroRig(sprite: ProcessedSprite, heroId: HeroId): Artic
   // For grounded bipedal champions -> distinct Rear Leg (left half, slightly shaded for depth) + Front Leg (right half)
   // For floating champions (Korak, Caldris) -> Flowing back cloak hem + front robe hem
   const backLegCanvas = makeSlice((x, y) => {
-    const topFade = smoothstep(waistY - featherY * 1.1, waistY + featherY * 0.45, y);
+    const topFade = smoothstep(hem(x) - featherY * 1.25, hem(x), y);
     const sideFade = spec.isFloating
       ? 1 - smoothstep(splitX - featherX * 1.5, splitX + featherX * 2.5, x)
       : 1 - smoothstep(splitX - featherX * 0.4, splitX + featherX * 1.1, x);
@@ -489,7 +547,7 @@ function buildArticulatedHeroRig(sprite: ProcessedSprite, heroId: HeroId): Artic
   }, 0.87);
 
   const frontLegCanvas = makeSlice((x, y) => {
-    const topFade = smoothstep(waistY - featherY * 1.1, waistY + featherY * 0.45, y);
+    const topFade = smoothstep(hem(x) - featherY * 1.25, hem(x), y);
     const sideFade = spec.isFloating
       ? smoothstep(splitX - featherX * 2.5, splitX + featherX * 1.5, x)
       : smoothstep(splitX - featherX * 1.1, splitX + featherX * 0.4, x);
@@ -497,6 +555,8 @@ function buildArticulatedHeroRig(sprite: ProcessedSprite, heroId: HeroId): Artic
   }, 1.0);
 
   return {
+    lining: makeSlice((x,y)=>1-smoothstep(featherY,featherY*2.9,Math.abs(y-hem(x))),0.62),
+    arm, armFlash: makeFlashFromCanvas(arm),
     headRatio: spec.headRatio,
     waistRatio: spec.waistRatio,
     isFloating: spec.isFloating,

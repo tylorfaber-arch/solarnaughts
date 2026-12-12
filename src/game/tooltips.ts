@@ -1,3 +1,4 @@
+import { isFrontier } from './frontier';
 import { canForgeTalent, computeHeroStats, HERO_MAP } from './heroes';
 import type { ComputedHeroStats, HeroId, SkillRowKey, TalentAspect, UpgradeNode } from './types';
 
@@ -99,7 +100,7 @@ export function buildAbilityTooltip(
     });
     if (stats.primaryDotDps > 0) {
       lines.push({
-        label: heroId === 'vespra' ? 'Venom DoT / Stack' : 'Solar Burn DoT',
+        label: heroId === 'vespra' ? 'Venom DoT / Stack' : 'Burn Damage',
         value: `${stats.primaryDotDps.toFixed(1)}/s × ${stats.primaryDotDuration.toFixed(1)}s`,
         highlight: heroId === 'vespra' ? 'emerald' : 'gold',
       });
@@ -154,6 +155,12 @@ export function buildAbilityTooltip(
     }
   } else if (slot === 'skill1') {
     cd = stats.skill1Cooldown;
+    if (isFrontier(heroId)) {
+      lines.push({label:'Impact',value:String(Math.round(stats.skill1Damage)),highlight:'gold'},
+        {label:'Range',value:Math.round(stats.skill1Range)+' px'},
+        {label:'Radius',value:Math.round(stats.skill1Radius)+' px'},
+        {label:'Slow',value:stats.skill1Slow.toFixed(2)+'s'});
+    }
     if (heroId === 'marrow') {
       lines.push({ label: 'Hook Damage', value: `${Math.round(stats.skill1Damage)}`, highlight: 'gold' });
       lines.push({ label: 'Chain Range', value: `${Math.round(stats.skill1Range)} px`, highlight: 'sky' });
@@ -181,7 +188,7 @@ export function buildAbilityTooltip(
         lines.push({ label: 'Pact Shield', value: `+${Math.round(stats.skill1ShieldAfter)}`, highlight: 'sky' });
       }
     } else if (heroId === 'bastion') {
-      lines.push({ label: 'Clamp Damage', value: `${Math.round(stats.skill1Damage)}`, highlight: 'gold' });
+      lines.push({ label: 'Grasp Damage', value: `${Math.round(stats.skill1Damage)}`, highlight: 'gold' });
       lines.push({ label: 'Self Heal', value: `+${Math.round(stats.skill1Heal)} HP`, highlight: 'emerald' });
       if (stats.skill1PermanentHpGain > 0) {
         lines.push({
@@ -226,6 +233,11 @@ export function buildAbilityTooltip(
     }
   } else {
     cd = stats.skill2Cooldown;
+    if (isFrontier(heroId)) {
+      lines.push({label:'Damage',value:String(Math.round(stats.skill2Damage)),highlight:'gold'},
+        {label:'Radius',value:Math.round(stats.skill2Radius)+' px'});
+      if(stats.skill2HealAlly) lines.push({label:'Base heal',value:String(stats.skill2HealAlly),highlight:'emerald'});
+    }
     if (heroId === 'marrow') {
       lines.push({ label: 'Rot / Tick', value: `${Math.round(stats.skill2Damage)}`, highlight: 'emerald' });
       lines.push({ label: 'Cloud Radius', value: `${Math.round(stats.skill2Radius)} px`, highlight: 'sky' });
@@ -310,7 +322,7 @@ export function buildAbilityTooltip(
     name: u.name,
     perRankText: u.perRankText,
     aspect: u.aspect,
-    cost: u.cost,
+    cost: canForgeTalent(upgrades, heroId, u, 0).cost,
   }));
 
   return {

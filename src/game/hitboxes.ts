@@ -16,6 +16,13 @@ import type { HeroEntity, HeroId } from './types';
 
 /** Drawn sprite height in px (the renderer draws heroes at exactly this height). */
 export const HERO_SPRITE_HEIGHT: Record<HeroId, number> = {
+  ysra: 90,
+  ferren: 88,
+  neris: 92,
+  oren: 94,
+  vhor:96, silex:61, mote:80, rasp:77,
+  keth: 84,
+
   marrow: 92,
   seraph: 94,
   korak: 90,
@@ -29,7 +36,7 @@ export const HERO_SPRITE_HEIGHT: Record<HeroId, number> = {
 };
 
 /** Floating heroes hover this many px above their feet when idle (matches renderer rootLift). */
-const HOVER_LIFT: Partial<Record<HeroId, number>> = { korak: 6, caldris: 6 };
+const HOVER_LIFT: Partial<Record<HeroId, number>> = { mote:6, korak: 6, caldris: 6 };
 
 export type HurtZone = 'head' | 'torso' | 'legs';
 
@@ -51,6 +58,16 @@ interface UnitBox {
  *   legs  = [x0, x1, waist]            (bottom of legs = feet)
  */
 const BODY: Record<HeroId, { head: [number, number, number]; torso: [number, number, number]; legs: [number, number, number] }> = {
+  ysra: { head: [-0.04,0.14,0.93], torso: [-0.18,0.16,0.78], legs: [-0.28,0.28,0.48] },
+  ferren: { head: [-0.02,0.2,0.98], torso: [-0.23,0.17,0.79], legs: [-0.29,0.23,0.50] },
+  neris: { head: [0,0.19,0.90], torso: [-0.13,0.18,0.76], legs: [-0.23,0.27,0.48] },
+  oren: { head: [-0.01,0.22,0.98], torso: [-0.21,0.23,0.79], legs: [-0.29,0.29,0.48] },
+  vhor:{head:[-.16,.28,.96],torso:[-.29,.26,.68],legs:[-.31,.31,.39]},
+  silex:{head:[.31,.68,.85],torso:[-.39,.34,.69],legs:[-.58,.49,.44]},
+  mote:{head:[-.17,.15,.88],torso:[-.24,.26,.72],legs:[-.18,.11,.46]},
+  rasp:{head:[.26,.55,.88],torso:[-.19,.31,.67],legs:[-.22,.37,.42]},
+  keth: { head: [-0.02,0.2,0.95], torso: [-0.17,0.11,0.78], legs: [-0.28,0.26,0.49] },
+
   //               head x0,   x1,  top     torso x0,  x1, neck     legs x0,   x1, waist
   marrow:  { head: [-0.02, 0.17, 0.90], torso: [-0.20, 0.24, 0.72], legs: [-0.18, 0.20, 0.38] },
   seraph:  { head: [-0.10, 0.08, 0.92], torso: [-0.16, 0.16, 0.74], legs: [-0.14, 0.14, 0.40] },

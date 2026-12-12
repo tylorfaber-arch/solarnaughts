@@ -1,3 +1,4 @@
+import { HERO_LIST } from './src/game/heroes.ts';
 import 'dotenv/config';
 import express from 'express';
 import http from 'http';
@@ -40,18 +41,7 @@ interface GameRoom {
 }
 
 const rooms = new Map<string, GameRoom>();
-const VALID_HEROES = new Set<HeroId>([
-  'marrow',
-  'seraph',
-  'korak',
-  'vorg',
-  'bastion',
-  'vexia',
-  'xylar',
-  'caldris',
-  'vespra',
-  'vale',
-]);
+const VALID_HEROES = new Set<HeroId>(HERO_LIST.map(h => h.id));
 const VALID_DIFFS = new Set<Difficulty>(['casual', 'standard', 'veteran']);
 
 function sanitizeRoomId(raw: string): string {

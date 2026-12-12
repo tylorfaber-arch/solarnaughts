@@ -60,7 +60,7 @@ export type SimFxEvent =
         | 'censer'
         | 'contagion'
         | 'flare'
-        | 'blink';
+        | 'blink' | 'field' | 'pulse';
       x: number;
       y: number;
       ownerId: string;
@@ -125,6 +125,7 @@ export interface NetHeroSnapshot {
   venomTimer: number;
   burnTimer: number;
   hasteTimer: number;
+  primaryShotCounter: number;
   recoilTimer: number;
   walkCycle: number;
   kills: number;
@@ -243,7 +244,7 @@ export interface NetHazardSnapshot {
   id: string;
   ownerId: string;
   team: Team;
-  kind: 'orbital_smite' | 'singularity' | 'plague_cloud' | 'solar_flare';
+  kind: 'orbital_smite' | 'singularity' | 'plague_cloud' | 'solar_flare' | 'ysra' | 'ferren' | 'neris' | 'oren' | 'keth' | 'vhor' | 'silex' | 'mote' | 'rasp';
   x: number;
   y: number;
   radius: number;

@@ -1,3 +1,4 @@
+import {isInvader} from './types.ts';
 /**
  * Renderer-side visual effects: additive glow, projectile trails, in-flight emitters,
  * automatic impact bursts and spell-cast flares.
@@ -138,6 +139,12 @@ function styleFor(p: ProjectileEntity, ownerHero?: string): ProjStyle {
   if (p.kind === 'mortar')
     return { trail: '#FB923C', width: 8, length: 16, glow: 28, impact: 'blast', emit: 'smoke' };
   switch (p.kind) {
+    case 'ysra': return {trail:p.color,width:4,length:11,glow:16,impact:'spark',emit:'shard'};
+    case 'ferren': return {trail:p.color,width:8,length:12,glow:24,impact:'blast',emit:'embers'};
+    case 'neris': return {trail:p.color,width:5,length:15,glow:14,impact:'void',emit:'wisp'};
+    case 'oren': return {trail:p.color,width:7,length:4,glow:18,impact:'slash',emit:'afterimage'};
+    case 'vhor': case 'silex': case 'mote': case 'rasp': return {trail:p.color,width:p.radius*0.68,length:16,glow:11,impact:'spark'};
+    case 'keth': return {trail:p.color,width:2,length:10,glow:9,impact:'spark'};
     case 'spear':
       return { trail: '#FBBF24', width: 6, length: 12, glow: 20, impact: 'holy', emit: 'sparkle' };
     case 'prism_lance':
@@ -286,10 +293,10 @@ function spawnImpact(x: number, y: number, st: ProjStyle): void {
 }
 
 /** Light flare + particle burst when a hero casts a skill. Called from the anim trigger. */
-export function vfxCastBurst(x: number, y: number, color: string, slot: 1 | 2): void {
+export function vfxCastBurst(x: number, y: number, color: string, slot: 1 | 2, id?: string): void {
   emit({ kind: 'flash', x, y, size: slot === 2 ? 70 : 50, life: 0.22, color });
   emit({ kind: 'shock', x, y: slot === 2 ? y + 20 : y, size: slot === 2 ? 70 : 46, life: 0.35, color });
-  emit({ kind: 'rune', x, y: slot === 2 ? y + 30 : y, size: slot === 2 ? 46 : 30, life: 0.5, color, spin: slot === 2 ? 3 : -5 });
+  if ((!id || !isInvader(id)) && id !== 'oren') emit({ kind: 'rune', x, y: slot === 2 ? y + 30 : y, size: slot === 2 ? 46 : 30, life: 0.5, color, spin: slot === 2 ? 3 : -5 });
   const n = slot === 2 ? 22 : 14;
   for (let i = 0; i < n; i++) {
     const a = rand(0, Math.PI * 2);

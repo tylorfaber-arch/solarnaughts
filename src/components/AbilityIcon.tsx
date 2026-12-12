@@ -139,6 +139,38 @@ export function SolarCrystalIcon({ className = 'w-4 h-4' }: { className?: string
   );
 }
 
+const sigils: Partial<Record<AbilityMeta['icon'],string>> = {
+  frost: 'M4 20L9 9L21 3L15 15L4 20ZM9 9L15 15M4 20L12 12',
+  stillwater: 'M12 2V22M3 7L21 17M3 17L21 7M8 5L12 8L16 5M8 19L12 16L16 19M4 11L7 9L7 5M17 19V15L20 13',
+  veil: 'M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM12 6V17M7 9L17 14M7 14L17 9',
+  coal: 'M12 22C1 21 2 11 7 7L8 12Q14 9 11 2Q22 9 19 17Q17 21 12 22ZM12 21Q8 20 12 14Q17 18 12 21Z',
+  kiln: 'M4 18Q7 16 7 10A5 5 0 0 1 17 10Q17 16 20 18ZM10 21H14M12 5V2M3 8L2 12M21 8L22 12',
+  temper: 'M2 10H22L17 15H14V18L18 21H6L10 18V15H6ZM8 7L6 4M12 6V2M16 7L18 4',
+  pearl: 'M19 10A7 7 0 1 1 5 10A7 7 0 1 1 19 10M9 10Q9 7 12 7M2 13Q4 21 12 21T22 13',
+  undertow: 'M22 11Q19 1 8 5T6 20Q12 23 17 18T14 9Q7 8 8 13T13 14',
+  choir: 'M2 16Q6 12 12 16T22 16M2 20Q6 16 12 20T22 20M9 12V4L17 2V10M5 12H9M13 10H17',
+  piston: 'M2 8H8V16H2ZM8 11H14V13H8M14 5H19V19H14ZM22 8V16',
+  ram: 'M2 5L10 12L2 19M10 5L18 12L10 19M22 3V21',
+  gate: 'M3 21V5H7V8H10V3H14V8H17V5H21V21H15V15Q12 9 9 15V21Z',
+  massShot: 'M2 9H11A6 6 0 1 1 11 15H2M6 12H14',
+  invert: 'M4 19H20M12 16V3L6 9M12 3L18 9',
+  horizon: 'M4 12A8 8 0 1 1 20 12A8 8 0 1 1 4 12M1 16L23 8',
+  glassShot: 'M4 20L6 5L9 15L19 3L14 16L22 14Z',
+  fold: 'M8 3L3 12L8 21M16 3L21 12L16 21M8 12H16L12 8',
+  mirror: 'M12 2L19 12L12 22L5 12ZM12 2V22',
+  worker: 'M6 9L2 5V13L6 15M18 9L22 5V13L18 15M6 12A6 6 0 1 0 18 12A6 6 0 1 0 6 12M11 12H13',
+  hive: 'M8 3H16L20 10L16 17H8L4 10ZM8 17L5 22M16 17L19 22M9 10H15',
+  restart: 'M12 2V12M7 5A9 9 0 1 0 17 5',
+  quill: 'M3 21L21 3L18 13L10 14L13 16Z',
+  cull: 'M3 3L12 12L21 3L17 15L12 21L7 15ZM3 20L21 20',
+  vault: 'M2 17L12 3L22 17L12 11ZM7 21L12 16L17 21',
+  tracer: 'M2 16L22 3L13 19L11 13ZM2 21L8 16M14 6L7 8',
+  triangulate: 'M3 5L12 20L21 5ZM12 8L15 10L12 14L9 10ZM3 2V7M21 2V7M9 21H15',
+  thrust: 'M12 3L22 12L12 21L15 12ZM10 7L4 12L10 17M1 12H4',
+  grasp: 'M7 21L3 13Q2 9 5 11L8 14V5Q9 2 11 5V11V3Q13 1 14 3V11V5Q17 3 17 6V12V8Q20 6 20 9V15L17 21ZM10 17L14 13M10 13L14 17',
+  censerLight: 'M5 13H19Q18 21 12 21Q6 21 5 13ZM7 13L12 7L17 13M12 7V2M3 6L6 8M21 6L18 8',
+};
+
 export function AbilitySvgIcon({
   icon,
   className = 'w-5 h-5',
@@ -146,6 +178,12 @@ export function AbilitySvgIcon({
   icon: AbilityMeta['icon'];
   className?: string;
 }) {
+  if (sigils[icon]) {
+    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+      strokeLinejoin="round" strokeLinecap="round" className={className} aria-hidden="true">
+      <path d={sigils[icon]} />
+    </svg>;
+  }
   switch (icon) {
     case 'hook':
       return (

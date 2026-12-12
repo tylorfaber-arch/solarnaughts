@@ -1,7 +1,18 @@
+import {isInvader} from './types.ts';
 import type { HeroId } from './types';
 
 // Draw in local coordinates. Q opens along the aim axis, E rises from the floor.
 export const emblems: Record<HeroId, string> = {
+  ysra: 'M0 -12V12M-10 -6L10 6M-10 6L10 -6M-4 -8L0 -5L4 -8M-4 8L0 5L4 8',
+  ferren: 'M0 -12Q13 2 4 9L0 5L-4 9Q-12 3 -6 -5L-3 0Z',
+  neris: 'M0 -10V10M-9 -5Q-9 5 0 5Q9 5 9 -5M-4 -6L0 -10L4 -6',
+  oren: 'M-10 -6L0 -10L10 -6V6L0 10L-10 6ZM-5 0H5M0 -5V5',
+  vhor: 'M-10 0A10 10 0 1 1 10 0A10 10 0 1 1 -10 0M-13 5L13 -5',
+  silex: 'M-9 0L0 -12L9 0L0 12ZM0 -12V12',
+  mote: 'M0 -11L10 -5V5L0 11L-10 5V-5ZM-4 0H4',
+  rasp: 'M-11 -10L9 -4L-4 0L7 3L-5 11Z',
+  keth: 'M-10 -7L0 10L10 -7ZM-3 -2H3',
+
   marrow: 'M0 -12V7Q-10 12 -10 1L-6 4M0 7Q10 12 10 1L6 4M-5 -6H5',
   seraph: 'M0 11V-10M-10 -4H10M-8 0L0 8L8 0',
   korak: 'M-9 -6L0 -11L9 -6V2L4 5V10H-4V5L-9 2ZM-6 -3L-3 0M6 -3L3 0',
@@ -14,6 +25,16 @@ export const emblems: Record<HeroId, string> = {
   vale: 'M-8 -10H8L-8 10H8ZM-4 7H4',
 };
 const styles = {
+  ysra: 'rift',
+  ferren: 'wing',
+  neris: 'orbit',
+  oren: 'chain',
+  vhor: 'orbit',
+  silex: 'rift',
+  mote: 'chain',
+  rasp: 'wing',
+  keth: 'rift',
+
   marrow: 'chain', bastion: 'chain', seraph: 'wing', vexia: 'wing',
   vorg: 'rift', vale: 'rift', xylar: 'orbit', caldris: 'orbit',
   vespra: 'thorn', korak: 'thorn',
@@ -30,6 +51,21 @@ export function drawCastArt(ctx: CanvasRenderingContext2D, id: HeroId, color: st
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   ctx.globalAlpha *= fade;
+  // Legion devices deploy segmented optics. No spell circles on the machines.
+  if (isInvader(id) || id === 'oren') {
+    ctx.rotate(slot===1?angle:0);
+    ctx.translate(slot===1?27:0,0);
+    const radius = 13 + open * (slot===1?9:21);
+    ctx.lineWidth=2;
+    for(let i=0;i<4;i++){
+      ctx.beginPath();
+      ctx.moveTo(radius-10,-radius);ctx.lineTo(radius,-radius);ctx.lineTo(radius,10-radius);ctx.stroke();
+      ctx.rotate(Math.PI/2);
+    }
+    ctx.fillRect(-radius,(p*2-1)*radius,2*radius,1.5);
+    ctx.restore();
+    return;
+  }
   if (slot === 1) {
     ctx.rotate(angle);
     ctx.translate(21 + open * 15, 0);

@@ -5,6 +5,16 @@ import type { HeroId } from '../game/types';
 // Lighter than the combat palette so fine engraving stays legible on dark panels.
 // Each path describes the left half of the decoration around a champion's seal.
 const heraldry: Record<HeroId, [string, string]> = {
+  ysra: ['#afe8ff', 'M-17 0H-53M-30 -9L-39 0L-30 9M-39 -6L-45 0L-39 6'],
+  ferren: ['#ffae64', 'M-18 0Q-26 15 -52 -7L-30 0L-37 -10Z'],
+  neris: ['#e4b3f9', 'M-17 0Q-24 14 -35 0T-56 0M-17 6Q-24 20 -35 6T-56 6'],
+  oren: ['#ff8077', 'M-18 5H-27V-4H-38V5H-52V-6L-44 0'],
+  vhor: ['#C583FF', 'M-18 0H-46M-34 -8A8 8 0 1 0 -34 8A8 8 0 1 0 -34 -8'],
+  silex: ['#48F4DE', 'M-18 0L-32 -7L-48 0L-32 7ZM-40 0H-56'],
+  mote: ['#FFB532', 'M-18 0H-30L-36 -7H-44L-50 0L-44 7H-36L-30 0'],
+  rasp: ['#FF4564', 'M-18 0L-52 -9L-39 0L-49 6Z'],
+  keth: ['#d4f179', 'M-18 0L-45 -6L-39 0L-45 6ZM-49 -6L-54 0L-49 6'],
+
   marrow: [
     '#82d68b',
     'M-18 0h-8m-6 0h-9m-6 0h-9M-26 -4h-6a4 4 0 0 0 0 8h6a4 4 0 0 0 0-8ZM-41 -4h-6a4 4 0 0 0 0 8h6a4 4 0 0 0 0-8Z',

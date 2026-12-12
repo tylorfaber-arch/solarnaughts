@@ -1,3 +1,6 @@
+import { drawField,drawFrontierShot } from './fieldArt';
+import { isFrontier } from './frontier';
+import { armPose, motion, focus } from './motion';
 import { drawCastArt } from './castArt';
 import { HERO_MAP } from './heroes';
 import { BASE_ZONES, JUMP_PADS, PLATFORMS, WORLD_H, WORLD_W } from './map';
@@ -1980,7 +1983,9 @@ function drawAncientCore(
 
 function drawHazardZone(ctx: CanvasRenderingContext2D, hz: HazardZoneEntity, time: number): void {
   ctx.save();
-  if (hz.kind === 'orbital_smite') {
+  if (isFrontier(hz.kind)) {
+    drawField(ctx,hz,hz.kind,time);
+  } else if (hz.kind === 'orbital_smite') {
     const progress = hz.triggered ? 1 : Math.max(0, 1 - hz.timer / hz.maxTimer);
     if (hz.triggered) {
       const grad = ctx.createLinearGradient(hz.x - hz.radius, 0, hz.x + hz.radius, 0);
@@ -2487,6 +2492,10 @@ interface HeroAnimState {
   prevHp: number;
   prevSkill1Cd: number;
   prevSkill2Cd: number;
+  heroId: HeroEntity["heroId"];
+  shots: number;
+  shotAngle: number;
+  flashPending: boolean;
   prevRecoil: number;
   landTimer: number;
   attackTimer: number;
@@ -2509,8 +2518,9 @@ function updateHeroAnimState(
   endCinematic?: EndCinematicRenderState | null
 ): HeroAnimState {
   let st = heroAnimMap.get(h.id);
-  if (!st) {
+  if (!st || st.heroId !== h.heroId || time < st.lastTime || time - st.lastTime > 0.75) {
     st = {
+      heroId:h.heroId, shots:h.primaryShotCounter, shotAngle:h.aimAngle, flashPending:false,
       lastTime: time,
       prevGrounded: h.grounded,
       fallSpeed: 0, landingForce: 0,
@@ -2550,13 +2560,13 @@ function updateHeroAnimState(
     st.castAngle = h.aimAngle;
     st.castTimer = st.castDur;
     st.castSlot = 1;
-    vfxCastBurst(h.x, h.y - 6, HERO_MAP[h.heroId]?.accentColor ?? '#FFFFFF', 1);
+    vfxCastBurst(h.x, h.y - 6, HERO_MAP[h.heroId].accentColor, 1, h.heroId);
   } else if (h.skill2Cd > st.prevSkill2Cd + 0.25) {
     st.castDur = 0.38;
     st.castAngle = h.aimAngle;
     st.castTimer = st.castDur;
     st.castSlot = 2;
-    vfxCastBurst(h.x, h.y - 6, HERO_MAP[h.heroId]?.accentColor ?? '#FFFFFF', 2);
+    vfxCastBurst(h.x, h.y - 6, HERO_MAP[h.heroId].accentColor, 2, h.heroId);
   }
   st.prevSkill1Cd = h.skill1Cd;
   st.prevSkill2Cd = h.skill2Cd;
@@ -2564,7 +2574,9 @@ function updateHeroAnimState(
   // Detect primary attack: recoilTimer only ever rises when a shot fires, so any rise is a new shot.
   // The animation length adapts to fire rate so rapid-fire heroes complete a full (shorter) cycle per
   // shot instead of restarting mid-swing every frame-ish, which is what made sustained fire jitter.
-  if (h.recoilTimer > st.prevRecoil + 0.001) {
+  if (h.primaryShotCounter !== st.shots || h.recoilTimer > st.prevRecoil + 0.001) {
+    st.shots = h.primaryShotCounter;
+    st.shotAngle = h.aimAngle;
     const interval = time - st.lastShotAt;
     st.lastShotAt = time;
     st.attackDur = Math.max(0.12, Math.min(0.26, interval * 0.92));
@@ -2574,7 +2586,7 @@ function updateHeroAnimState(
     if (style === 'melee') {
       heroSlash(h.heroId, h.x, h.y, h.aimAngle);
     } else {
-      heroMuzzle(h.heroId, h.x + Math.cos(h.aimAngle) * 26, h.y + Math.sin(h.aimAngle) * 20 - 2, h.aimAngle);
+      st.flashPending = true;
     }
   }
   st.prevRecoil = h.recoilTimer;
@@ -2630,7 +2642,41 @@ function drawHeroAnimatedBackpiece(
 ): void {
   const flapBoost = !h.grounded ? 2.4 : moveRatio > 0.2 ? 1.5 : 1.0;
 
-  if (h.heroId === 'seraph') {
+  if(h.heroId==='vhor'||h.heroId==='mote'||h.heroId==='silex'||h.heroId==='rasp'){
+    ctx.save();
+    ctx.scale(h.facing,1);
+    ctx.strokeStyle=ctx.fillStyle=HERO_MAP[h.heroId].accentColor;
+    ctx.lineWidth=1.6;
+    const phase=time*3+phaseSeed;
+    if(h.heroId==='vhor'){
+      ctx.translate(6,-spriteH*.8);
+      ctx.beginPath();ctx.ellipse(0,0,36,10,Math.sin(phase)*.65,0,Math.PI*2);ctx.stroke();
+    }else if(h.heroId==='mote'){
+      for(let i=0;i<3;i++){
+        const a=phase+i*Math.PI*2/3;
+        const x=Math.cos(a)*39, y=-spriteH*.68+Math.sin(a)*21;
+        ctx.fillStyle='#17151e';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#fff39b';ctx.fillRect(x,-1+y,3,2);
+      }
+    }else if(moveRatio>.25||!h.grounded){
+      ctx.globalAlpha*=.58;
+      for(let i=0;i<3;i++){
+        const x=-23-i*7, y=-spriteH*(.8-i*.17)+Math.sin(phase+i)*3;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-12-24*moveRatio,y+(h.isHovering?-13:1));ctx.stroke();
+      }
+    }
+    ctx.restore();
+  } else if (h.heroId === 'keth' || h.heroId === 'xylar') {
+    // Triangular survey lens follows a stepped scan while the legs stay in motion.
+    ctx.save();
+    ctx.translate(h.facing * 12, -spriteH * 0.78);
+    ctx.scale(h.facing, 1);
+    ctx.strokeStyle=HERO_MAP[h.heroId].accentColor;
+    ctx.globalAlpha*=0.46;
+    ctx.rotate(Math.round(Math.sin(time*2.8+phaseSeed)*4)*0.09);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(22,-3);ctx.lineTo(22,3);ctx.closePath();
+    ctx.stroke();ctx.restore();
+  } else if (h.heroId === 'seraph') {
     // Flapping Radiant Hard-Light Seraph Wings!
     const wingFlap = Math.sin(time * 7.5 * flapBoost + phaseSeed) * (h.isHovering ? 0.52 : 0.28);
     ctx.save();
@@ -2753,6 +2799,16 @@ function drawHeroAnimatedBackpiece(
 
 type AttackStyle = 'melee' | 'ranged' | 'heavy' | 'caster';
 const HERO_ATTACK_STYLE: Record<HeroEntity['heroId'], AttackStyle> = {
+  ysra: 'caster',
+  ferren: 'heavy',
+  neris: 'caster',
+  oren: 'heavy',
+  vhor: 'ranged',
+  silex: 'ranged',
+  mote: 'ranged',
+  rasp: 'ranged',
+  keth: 'ranged',
+
   marrow: 'melee',
   xylar: 'melee',
   bastion: 'heavy',
@@ -2787,18 +2843,17 @@ function drawHeroAttackVfx(
 ): void {
   if (anim.action === 'victory' || anim.action === 'defeat') return;
   const style = HERO_ATTACK_STYLE[h.heroId] ?? 'ranged';
-  const aim = h.aimAngle;
+  const aim = anim.attackTimer > 0 ? anim.shotAngle : h.aimAngle;
   const cos = Math.cos(aim);
   const sin = Math.sin(aim);
-  const mx = cos * 26;
-  const my = sin * 20 - 2;
+
 
   if (anim.attackTimer > 0) {
     const p = attackProgress(anim);
     ctx.save();
     if (style === 'melee') {
       // Sweeping crescent: the arc's leading edge travels across the swing, tail fades behind it
-      const strike = Math.max(0, Math.min(1, (p - 0.15) / 0.45));
+      const strike = Math.min(1, p / 0.48);
       if (strike > 0 && p < 0.85) {
         const ease = 1 - Math.pow(1 - strike, 3);
         const span = 2.2;
@@ -2834,28 +2889,6 @@ function drawHeroAttackVfx(
         ctx.beginPath();
         ctx.arc(cos * 4, sin * 4 - 4, r - 3, Math.min(tail, head), Math.max(tail, head));
         ctx.stroke();
-      }
-    } else {
-      // Muzzle flash: bright, front-loaded, gone by 40% of the cycle (ranged reads as a snap, not a swing)
-      const flash = p < 0.4 ? 1 - p / 0.4 : 0;
-      if (flash > 0) {
-        const size = style === 'heavy' ? 1.6 : style === 'caster' ? 1.25 : 1;
-        ctx.translate(mx, my);
-        ctx.rotate(aim);
-        ctx.globalAlpha = flash;
-        drawGlow(ctx, 8 * size, 0, 22 * size, accentColor, 0.9);
-        ctx.fillStyle = accentColor;
-        ctx.beginPath();
-        ctx.moveTo(-2, 0);
-        ctx.lineTo(10 * size, -7 * size * flash);
-        ctx.lineTo((18 + 10 * flash) * size, 0);
-        ctx.lineTo(10 * size, 7 * size * flash);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(2, 0, (3 + 4 * flash) * size, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
     ctx.restore();
@@ -2989,7 +3022,7 @@ export function drawHero(
     ctx.stroke();
   }
   // Rhythmic sprint footstep dust puffs right beneath boots!
-  if (anim.action === 'run' && h.grounded) {
+  if (Math.abs(h.vx)>22 && h.grounded) {
     const stepWave = Math.abs(Math.sin(h.walkCycle * 2.4));
     if (stepWave < 0.25) {
       ctx.fillStyle = 'rgba(203, 213, 225, 0.48)';
@@ -3117,16 +3150,22 @@ export function drawHero(
     ctx.restore();
   }
 
-  // Hand-Inked Multi-Part Articulated Awesomenauts Champion Rig
+  // Articulated champion rig
   const spriteH = HERO_SPRITE_HEIGHT[h.heroId] ?? 86;
   const phaseSeed = (h.id.charCodeAt(h.id.length - 1) || 0) * 1.37;
   if (sprite) {
     const drawW = spriteH * sprite.aspect;
     const moveRatio = Math.min(1, Math.abs(h.vx) / 230);
+    const draped = ['ysra','neris','oren','vorg','vexia','vespra','ferren'].includes(h.heroId);
     const isFloatingHero = sprite.rig?.isFloating ?? (h.heroId === 'korak' || h.heroId === 'caldris');
 
-    // Compute Awesomenauts Multi-Joint Keyframe Pose
-    const stridePhase = h.walkCycle * 2.4;
+    // Locomotion and stance
+    const profile = motion[h.heroId];
+    const flashFrame = anim.flashPending || (anim.attackTimer > 0 && attackProgress(anim) < 0.4);
+    const local = flashFrame && HERO_ATTACK_STYLE[h.heroId] !== 'melee' ? ctx.getTransform().inverse() : null;
+    const stridePhase = h.walkCycle * 2.4 * profile.stride;
+    const forward = h.vx * h.facing < 0 ? -1 : 1;
+    const running = h.grounded && Math.abs(h.vx) > 22;
     const strideSin = Math.sin(stridePhase);
     const strideCos = Math.cos(stridePhase);
     const strideBounce = Math.abs(strideSin);
@@ -3191,16 +3230,16 @@ export function drawHero(
         torsoRot = -0.06;
         headRot = 0.1;
       }
-    } else if (anim.action === 'land') {
+    } else if (anim.landTimer > 0.04) {
       // Snappy Landing Squash Crouch
-      const lp = anim.landTimer / 0.2;
+      const lp = anim.landTimer / 0.2 * (0.48 + 0.52 * anim.landingForce);
       rootScaleX *= 1 + lp * 0.16;
       rootScaleY *= 1 - lp * 0.16;
       frontLegRot = 0.24 * lp;
       backLegRot = -0.24 * lp;
       torsoRot = 0.12 * lp;
       torsoShiftY = 3 * lp;
-    } else if (anim.action === 'run') {
+    } else if (running) {
       if (isFloatingHero) {
         // Gliding forward rush with flowing trailing robe hems
         rootLift = 6 + Math.sin(time * 4.5 + phaseSeed) * 4;
@@ -3209,20 +3248,20 @@ export function drawHero(
         frontLegRot = 0.2 * moveRatio + Math.cos(time * 8) * 0.07;
         headRot = -0.08 * moveRatio;
       } else {
-        // Full Awesomenauts Bipedal Sprint Cycle!
-        rootLift = strideBounce * 6.5 * moveRatio;
-        frontLegRot = strideSin * 0.56 * moveRatio;
-        backLegRot = -strideSin * 0.56 * moveRatio;
+        // Stride and counter-rotation
+        rootLift = strideBounce * 3.5 * moveRatio * profile.stride;
+        frontLegRot = strideSin * 0.39 * moveRatio * forward;
+        backLegRot = -strideSin * 0.39 * moveRatio * forward;
         frontLegLift = Math.max(0, strideCos) * 5.5 * moveRatio;
         backLegLift = Math.max(0, -strideCos) * 5.5 * moveRatio;
-        torsoRot = 0.14 * moveRatio + strideSin * 0.055 * moveRatio;
+        torsoRot = 0.11 * moveRatio * forward + strideSin * 0.055 * moveRatio;
         torsoShiftY = (1 - strideBounce) * 2.2 * moveRatio;
         headRot = -0.09 * moveRatio - strideSin * 0.04 * moveRatio;
       }
     } else {
       // Layered Idle Breathing (chest expands, head lags smoothly behind)
-      const breath = Math.sin(time * 2.9 + phaseSeed);
-      const breathLag = Math.sin(time * 2.9 + phaseSeed - 0.55);
+      const breath = Math.sin(time * profile.breath + phaseSeed);
+      const breathLag = Math.sin(time * profile.breath + phaseSeed - 0.55);
       rootLift = isFloatingHero ? 6 + breath * 4.5 : 0;
       rootScaleX *= 1 - breath * 0.022;
       rootScaleY *= 1 + breath * 0.026;
@@ -3235,40 +3274,23 @@ export function drawHero(
       }
     }
 
-    // 2. Additive combat motion. The painted sprite has its arms/weapon baked in, so instead of
-    //    rotating the sliced torso band (which tears at the waist seam) we move the WHOLE body:
-    //    a shear that leans the upper body while the feet stay planted, a small lunge, and
-    //    squash/stretch. Timing: anticipation -> snap -> recover, on the duration the trigger set.
+    // Layer upper-body attacks over the stride, including backpedalling.
     let bodyLean = 0; // + leans toward facing direction, pivoting at the feet
     let lungeX = 0;
-    const aimFwd = Math.cos(h.aimAngle) * h.facing >= 0 ? 1 : -1;
+    const aimFwd = Math.cos(anim.shotAngle) * h.facing >= 0 ? 1 : -1;
     const atkStyle = HERO_ATTACK_STYLE[h.heroId] ?? 'ranged';
     const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 
     if (anim.attackTimer > 0) {
       const ap = attackProgress(anim);
       if (atkStyle === 'melee') {
-        // Big wind-up, hard forward slash, slow settle
-        if (ap < 0.2) {
-          const w = easeOut(ap / 0.2);
-          bodyLean -= 0.16 * w * aimFwd;
-          lungeX -= 3 * w * aimFwd;
-          rootScaleX *= 1 + 0.05 * w;
-          rootScaleY *= 1 - 0.05 * w;
-        } else if (ap < 0.45) {
-          const k = easeOut((ap - 0.2) / 0.25);
-          bodyLean += (-0.16 + 0.42 * k) * aimFwd;
-          lungeX += (-3 + 12 * k) * aimFwd;
-          rootScaleX *= 1 - 0.06 * k;
-          rootScaleY *= 1 + 0.06 * k;
-        } else {
-          const r = easeOut((ap - 0.45) / 0.55);
-          bodyLean += 0.26 * (1 - r) * aimFwd;
-          lungeX += 9 * (1 - r) * aimFwd;
-        }
+        const slash = Math.sin(Math.min(1,ap * 3.5) * Math.PI/2) * (1-ap)**2;
+        bodyLean += 0.2 * slash * aimFwd;
+        lungeX += 7 * slash * aimFwd;
+        torsoRot += anim.attackSwingSign * slash * 0.14;
       } else {
         // Ranged: tiny brace, then recoil kicks the body BACK from the shot and springs home
-        const kick = atkStyle === 'heavy' ? 1.8 : atkStyle === 'caster' ? 1.2 : 1;
+        const kick = h.heroId === 'oren' ? -0.8 : atkStyle === 'heavy' ? 1.35 : atkStyle === 'caster' ? -0.48 : 0.65;
         if (ap < 0.12) {
           const w = ap / 0.12;
           bodyLean += 0.05 * w * aimFwd * kick;
@@ -3368,6 +3390,13 @@ export function drawHero(
       }
     }
 
+    // Long garments share the hip movement. Keep the painted folds joined in the air.
+    if (draped) {
+      torsoRot *= 0.48;
+      backLegRot*=0.38;frontLegRot*=0.38;
+      backLegLift*=0.5;frontLegLift*=0.5;
+    }
+
     // Layer 1: Animated Hero Backpiece (wings, billowing cloaks, halos)
     ctx.save();
     ctx.translate(0, h.h / 2 + 2 - rootLift);
@@ -3404,6 +3433,14 @@ export function drawHero(
       const waistPivotY = -spriteH * (1 - rig.waistRatio);
       const neckPivotY = -spriteH * (1 - rig.headRatio);
 
+      // A continuous lining keeps the silhouette closed while the hips and cape counter-rotate.
+      if (draped) {
+        ctx.save();
+        ctx.translate(0,waistPivotY);
+        ctx.rotate(torsoRot * 0.5);
+        ctx.drawImage(rig.lining, -drawW/2,-spriteH-waistPivotY,drawW,spriteH);
+        ctx.restore();
+      }
       // 2a. Rear Leg / Back Robe Hem pivoting around hip joint
       ctx.save();
       ctx.translate(-drawW * 0.04, waistPivotY - backLegLift);
@@ -3450,6 +3487,44 @@ export function drawHero(
         ctx.globalAlpha = 1;
       }
       ctx.restore();
+
+      const pose = armPose(h.heroId, time + phaseSeed, anim.castTimer > 0 ? anim.castAngle :
+        anim.attackTimer > 0 ? anim.shotAngle : h.aimAngle,
+        running ? strideCos * moveRatio * forward : 0,
+        anim.attackTimer > 0 ? attackProgress(anim) : 1,
+        anim.castTimer > 0 ? castProgress(anim) : 1, anim.castSlot, anim.attackSwingSign);
+      const px = (profile.pivot[0] / 240 - 0.5) * drawW;
+      const py = (profile.pivot[1] / 240 - 1) * spriteH - waistPivotY;
+      ctx.translate(px + pose.x, py + pose.y);
+      ctx.rotate(pose.angle);
+      ctx.translate(-px,-py);
+      ctx.drawImage(rig.arm, -drawW / 2, -spriteH - waistPivotY, drawW, spriteH);
+      if (flashAlpha > 0) {
+        ctx.globalAlpha *= flashAlpha;
+        ctx.drawImage(rig.armFlash, -drawW / 2, -spriteH - waistPivotY, drawW, spriteH);
+      }
+      if (local) {
+        const [fx,fy] = focus[h.heroId];
+        const tip = local.multiply(ctx.getTransform()).transformPoint({
+          x:(fx/240-0.5)*drawW, y:(fy/240-1)*spriteH-waistPivotY,
+        });
+        if (anim.flashPending) {
+          heroMuzzle(h.heroId, h.x+tip.x, h.y+tip.y, anim.shotAngle);
+          anim.flashPending=false;
+        }
+        ctx.save();
+        ctx.setTransform(local.inverse());
+        ctx.translate(tip.x,tip.y);
+        ctx.rotate(anim.shotAngle);
+        ctx.globalAlpha *= Math.max(0,1-attackProgress(anim)/0.4);
+        const size=atkStyle==='heavy'?1.3:1;
+        drawGlow(ctx,0,0,18*size,def.accentColor,0.9);
+        ctx.fillStyle='#fffce2';
+        ctx.beginPath();
+        ctx.moveTo(-4,0);ctx.lineTo(3,-3);ctx.lineTo(17*size,0);ctx.lineTo(3,3);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.restore();
     } else {
       ctx.rotate(torsoRot);
@@ -4898,7 +4973,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: ProjectileEntity, time
   drawGlow(ctx, 0, 0, Math.max(14, p.radius * 2.4) * (1 + Math.sin(time * 30 + p.x * 0.05) * 0.08), p.color || '#FFFFFF', 0.75);
   const angle = Math.atan2(p.vy, p.vx);
 
-  if (p.kind === 'cleaver') {
+  if (isFrontier(p.kind)) {
+    drawFrontierShot(ctx,p,angle);
+  } else if (p.kind === 'cleaver') {
     ctx.rotate(angle);
     ctx.strokeStyle = '#10B981';
     ctx.lineWidth = 8;
@@ -5063,7 +5140,20 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: ProjectileEntity, time
     ctx.beginPath();
     ctx.arc(2, 0, p.radius - 1, -0.7, 0.7);
     ctx.stroke();
-  } else if (p.kind === 'mortar' || p.kind === 'missile' || p.kind === 'drone_kamikaze') {
+  } else if (p.kind === 'mortar') {
+    ctx.rotate(time * 3);
+    ctx.fillStyle = '#F59E0B';
+    ctx.strokeStyle = '#FFF3BD';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0,0,p.radius,0,Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0,-13);ctx.lineTo(0,13);
+    ctx.moveTo(-13,0);ctx.lineTo(13,0);
+    ctx.stroke();
+  } else if (p.kind === 'missile' || p.kind === 'drone_kamikaze') {
     ctx.rotate(angle);
     ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
     ctx.beginPath();

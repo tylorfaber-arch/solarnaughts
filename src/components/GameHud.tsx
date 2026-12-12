@@ -16,7 +16,7 @@ import {
   Shield,
   Flame,
 } from 'lucide-react';
-import { ASCENSION_INFUSIONS, HERO_MAP } from '../game/heroes';
+import { infusionsFor, HERO_MAP } from '../game/heroes';
 import { JUMP_PADS, WORLD_H, WORLD_W } from '../game/map';
 import {
   ASPECT_META,
@@ -131,7 +131,8 @@ export function GameHud({
 
   // Purchased Talent Items & Endgame Ascension Infusions for quick HUD inspection
   const forgedNodes = heroDef.upgrades.filter((u) => (hud.player.upgrades[u.id] ?? 0) > 0);
-  const activeAscensions = ASCENSION_INFUSIONS.filter((inf) => (hud.player.upgrades[inf.id] ?? 0) > 0);
+  const infusions = infusionsFor(heroDef.id);
+  const activeAscensions = infusions.filter((inf) => (hud.player.upgrades[inf.id] ?? 0) > 0);
   const hoveredForgedNode = hoveredForgedId
     ? forgedNodes.find((u) => u.id === hoveredForgedId) ?? null
     : null;

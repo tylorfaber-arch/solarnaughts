@@ -2,7 +2,7 @@ import { Crest } from './Heraldry';
 import { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import {
-  ASCENSION_INFUSIONS,
+  infusionsFor,
   canForgeAscension,
   canForgeTalent,
   getAscensionTotalStacks,
@@ -90,7 +90,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
     if (key === 'primary') return heroDef.primary.name;
     if (key === 'skill1') return heroDef.skill1.name;
     if (key === 'skill2') return heroDef.skill2.name;
-    return heroDef.purity === 'purist' ? 'Purist Mastery' : 'Augmented Vessel';
+    return 'Mastery';
   };
 
   const getRowAbilityIcon = (key: SkillRowKey) => {
@@ -117,7 +117,8 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
   const totalAscStacks = getAscensionTotalStacks(hud.player.upgrades);
 
   const forgedList = heroDef.upgrades.filter((u) => (hud.player.upgrades[u.id] ?? 0) > 0);
-  const activeAscensions = ASCENSION_INFUSIONS.filter((inf) => (hud.player.upgrades[inf.id] ?? 0) > 0);
+  const infusions = infusionsFor(heroDef.id);
+  const activeAscensions = infusions.filter((inf) => (hud.player.upgrades[inf.id] ?? 0) > 0);
 
   const ascensionSection = (
     <div
@@ -134,7 +135,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
           <h3 className="font-display text-sm font-bold text-amber-300">
             {allTalentsMaxed
               ? 'Ascension Reliquary · Full Build Reached'
-              : 'Ascension Reliquary · Endless Relic Sinks'}
+              : 'Ascension Reliquary · Further Mastery'}
           </h3>
           <span className="text-xs text-slate-400">
             {overclockUnlocked
@@ -152,7 +153,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {ASCENSION_INFUSIONS.map((inf) => {
+        {infusions.map((inf) => {
           const check = canForgeAscension(
             hud.player.upgrades,
             hud.player.heroId,
@@ -261,7 +262,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                 </h2>
                 <span
                   className="text-xs font-semibold"
-                  style={{ color: heroDef.purity === 'purist' ? '#FBBF24' : '#38BDF8' }}
+                  style={{ color: 'var(--enamel)' }}
                 >
                   {heroDef.disciplineLabel}
                 </span>
@@ -400,18 +401,12 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
             {/* Aspect Legend */}
             <div className="pt-3 border-t border-slate-800/90 flex flex-col gap-1.5 text-[11px] text-slate-400">
               <div className="font-semibold text-slate-300 mb-0.5">Craft Disciplines</div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <span>Sacred · Angelic & Consecrated</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span>Primordial · Occult & Spirit</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-sky-400" />
-                <span>Xeno-Tech · Alien Science</span>
-              </div>
+              {Array.from(new Set(heroDef.upgrades.map(node=>node.aspect))).map(aspect=>(
+                <div key={aspect} className="flex items-center gap-2">
+                  <span className={'w-2 h-2 rounded-full '+ASPECT_STYLE[aspect].dot}/>
+                  {ASPECT_STYLE[aspect].label}
+                </div>
+              ))}
             </div>
           </div>
 

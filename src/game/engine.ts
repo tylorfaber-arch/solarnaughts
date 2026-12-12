@@ -1277,7 +1277,7 @@ export class GameEngine {
           primaryCd: sh.primaryCd,
           skill1Cd: sh.skill1Cd,
           skill2Cd: sh.skill2Cd,
-          primaryShotCounter: 0,
+          primaryShotCounter: sh.primaryShotCounter ?? 0,
           alive: sh.alive,
           respawnTimer: sh.respawnTimer,
           inDropPod: sh.inDropPod,
@@ -1367,6 +1367,7 @@ export class GameEngine {
         existing.venomTimer = sh.venomTimer ?? 0;
         existing.burnTimer = sh.burnTimer ?? 0;
         existing.hasteTimer = sh.hasteTimer ?? 0;
+        existing.primaryShotCounter = sh.primaryShotCounter ?? 0;
         existing.recoilTimer = sh.recoilTimer;
         existing.kills = sh.kills;
         existing.deaths = sh.deaths;
@@ -1645,7 +1646,14 @@ export class GameEngine {
         const mine = ev.ownerId === this.playerEntityId;
         const vol = distVol(ev.x, ev.y, mine, 680);
         if (vol > 0) {
-          if (ev.heroId === 'marrow') gameAudio.shootCleaver(vol);
+          if (ev.heroId === 'ysra') gameAudio.shootPrism(vol);
+          else if (ev.heroId === 'ferren') gameAudio.shootMortar(vol);
+          else if (ev.heroId === 'oren') gameAudio.shootCleaver(vol);
+          else if (ev.heroId === 'vhor') gameAudio.shootSonic(vol);
+          else if (ev.heroId === 'rasp') gameAudio.shootPlasmaDagger(vol);
+          else if (ev.heroId === 'silex') gameAudio.shootPrism(vol);
+          else if (ev.heroId === 'keth') gameAudio.shootRevolver(vol);
+          else if (ev.heroId === 'marrow') gameAudio.shootCleaver(vol);
           else if (ev.heroId === 'seraph') gameAudio.shootRadiant(vol);
           else if (ev.heroId === 'vexia') gameAudio.shootRevolver(vol);
           else if (ev.heroId === 'vorg') gameAudio.shootSonic(vol);
@@ -1660,7 +1668,16 @@ export class GameEngine {
         const mine = ev.ownerId === this.playerEntityId;
         heroAbilityVfx(ev.tag, ev.x, ev.y, this.getHeroById(ev.ownerId));
         const vol = distVol(ev.x, ev.y, mine, 820);
-        if (ev.tag === 'hook') {
+        if (ev.tag === 'field' || ev.tag === 'pulse') {
+          const id = this.getHeroById(ev.ownerId)?.heroId;
+          if (vol > 0) {
+            if(id==='ysra') gameAudio.aegisPulse(vol);
+            else if(id==='neris') gameAudio.vortexPull(vol);
+            else if(id==='ferren') gameAudio.solarFlare(vol);
+            else if(id==='oren') gameAudio.bullCharge(vol);
+            else gameAudio.chronoBlink(vol);
+          }
+        } else if (ev.tag === 'hook') {
           this.spawnParticles(ev.x, ev.y, '#94A3B8', 8, 150, 'spark');
           if (vol > 0) gameAudio.hookLaunch(vol);
         } else if (ev.tag === 'hook_hit') {
@@ -1741,6 +1758,7 @@ export class GameEngine {
           const hero = this.getLocalPlayerHero();
           if (hero) {
             const skill1Tags = new Set([
+              'field',
               'hook_hit',
               'spear',
               'totem',
@@ -1753,6 +1771,7 @@ export class GameEngine {
               'flare',
             ]);
             const skill2Tags = new Set([
+              'pulse',
               'rot',
               'aegis',
               'drone',
