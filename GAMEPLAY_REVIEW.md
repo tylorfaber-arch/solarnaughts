@@ -26,3 +26,11 @@ Keep the full champion roster, talent choices and gameplay information available
 All nineteen default themes are free. If a shop is added, start with portrait frames, alternate costumes, victory poses and banners. Keep cosmetic ownership outside the combat simulation and use the same rules for a future Roblox version.
 
 For alternate spell effects, keep the original warning, timing, footprint, team colours, brightness envelope and audio cues. Preserve silhouettes and visibility during cloaking. Check both teams at low graphics settings and allow players to show default combat effects. Reject a cosmetic if it makes a cast harder to spot or easier to aim.
+
+## Attack and support pass
+
+- Left click or RT uses the primary. Right click or LT fires the secondary once per press. Q or LB and E or RB cast the two skills. Shift still works for the second skill.
+- The attack row modifies both attacks. Its three choices add secondary damage, reduce the secondary cooldown or extend range. Overclock opens the row again after the fourth distinct row is forged.
+- Neris’s Black Pearl heals teammates within 240 pixels of her for each champion damaged (14 HP) and each smaller unit hit (5 HP). Blood Pearl raises those amounts to 20 and 7. Drowned Choir heals 48 plus 18 per champion caught. Undercurrent heals teammates directly along the shot.
+- Korak’s bolts heal for 21 and the totem heals for 22 per pulse. Seraph’s group heal restores 66. Both can heal with their secondary attacks before forging any talents.
+- Test wave healing in crowded lanes and the timing of secondary attacks between primary shots with human players. Check that combat cues remain clear over the [new music](music/README.md).

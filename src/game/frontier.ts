@@ -21,16 +21,28 @@ const choices: [UpgradeNode['row'], UpgradeNode['icon'], string, string][] = [
   ['primary', 'damage', '+6 damage', 'Every third attack deals 40% more damage.'],
   ['primary', 'speed', '+20% attack speed', 'Gain 20% more range.'],
   ['primary', 'heal', '+12% life drain', 'Primary attacks pierce targets.'],
-  ['skill1', 'damage', '+20% damage', 'The impact slows for another 0.6s.'],
+  ['skill1', 'damage', '+20% damage', ''],
   ['skill1', 'range', '+20% radius', 'Reach 25% farther.'],
   ['skill1', 'cooldown', '−1.2s cooldown', 'Casting grants a 24 HP shield.'],
   ['skill2', 'burst', '+24 damage', 'The pulse radius grows by 20%.'],
-  ['skill2', 'shield', '−1.5s cooldown', 'Casting grants 32 extra shield.'],
+  ['skill2', 'shield', '−1.5s cooldown', ''],
   ['skill2', 'heal', 'Gain 24 HP on cast', 'Nearby allies also recover 24 HP.'],
   ['utility', 'speed', '+12% move speed', 'Gain an extra jump.'],
   ['utility', 'shield', '+65 health', 'Reduce incoming damage by 8%.'],
   ['utility', 'solar', '+1.5 Relic per second', 'Deal 20% more damage to structures.'],
 ];
+
+const fieldTalent: Record<FrontierId, string> = {
+  ysra: 'Chilled targets stay frozen for another 0.35s.',
+  ferren: 'Kiln Bell ignites champions even on a cold hit.',
+  neris: 'Heal teammates inside Undertow for 30 HP.',
+  oren: 'Breach Ram stuns for another 0.3s.',
+  keth: 'Add a fourth strike along the survey line.',
+  vhor: 'Gravity Inversion launches champions higher.',
+  silex: 'Fold Space refreshes Mirror Coat by 1s per champion hit.',
+  mote: 'Add a fourth drone strike to the nest.',
+  rasp: 'Cull deals its finishing bonus below 50% health.',
+};
 
 const signature: Record<FrontierId, string> = {
   ysra: 'Winter Veil clears slow effects on allies.',
@@ -47,11 +59,15 @@ const signature: Record<FrontierId, string> = {
 function talents(id: FrontierId, aspect: TalentAspect, names: string[], paths: string[]): UpgradeNode[] {
   return choices.map(([row, icon, perRankText, text], i) => {
     const capstoneText =
-      i === 7
-        ? signature[id]
-        : i === 2 && (id === 'neris' || id === 'oren')
-          ? 'Life drain increases by another 6%.'
-          : text;
+      i === 3
+        ? fieldTalent[id]
+        : i === 2 && id === 'neris'
+          ? 'Pearls heal allies for 6 more per champion or 2 more per smaller unit.'
+          : i === 7
+            ? signature[id]
+            : i === 2 && id === 'oren'
+              ? 'Life drain increases by another 6%.'
+              : text;
     return {
       id: id + '_' + i,
       row,
@@ -104,7 +120,7 @@ export const frontierHeroes: HeroDefinition[] = [
     },
     skill1: {
       name: 'Stillwater',
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       cooldown: 7,
       icon: 'stillwater',
       description: 'Ice erupts after 0.55s. Enemies already slowed when it lands freeze for 1.1s.',
@@ -164,7 +180,7 @@ export const frontierHeroes: HeroDefinition[] = [
     },
     skill1: {
       name: 'Kiln Bell',
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       cooldown: 6.8,
       icon: 'kiln',
       description: 'Call down a pillar of fire after 0.65s. Burning champions take 35 extra damage.',
@@ -219,11 +235,11 @@ export const frontierHeroes: HeroDefinition[] = [
       cooldown: 0.38,
       icon: 'pearl',
       description:
-        'Send a pearl through an entire wave. It pierces enemies and restores 8% of damage as health.',
+        'Pierce foes and drain life. Allies within 240 px of Neris heal 14 per champion hit or 5 per other unit.',
     },
     skill1: {
       name: 'Undertow',
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       cooldown: 8.5,
       icon: 'undertow',
       description: 'After 0.6s, drag champions toward the marked point and slow them for 1s.',
@@ -234,7 +250,7 @@ export const frontierHeroes: HeroDefinition[] = [
       cooldown: 10.5,
       icon: 'choir',
       description:
-        'Hurt nearby enemies. Heal allies in the circle for 32 HP plus 18 per enemy champion caught.',
+        'Hurt nearby enemies. Heal allies in the circle for 48 HP plus 18 per enemy champion caught.',
     },
     upgrades: talents(
       'neris',
@@ -286,7 +302,7 @@ export const frontierHeroes: HeroDefinition[] = [
     },
     skill1: {
       name: 'Breach Ram',
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       cooldown: 6.5,
       icon: 'ram',
       description: 'Slam the ground just ahead after 0.22s, stunning enemies for 0.65s.',
@@ -345,7 +361,7 @@ export const frontierHeroes: HeroDefinition[] = [
     },
     skill1: {
       name: 'Triangulate',
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       cooldown: 8,
       icon: 'triangulate',
       description: 'Three strikes march along your aim line, 0.22s apart. Move across the line to escape.',
@@ -407,7 +423,7 @@ export const frontierHeroes: HeroDefinition[] = [
       name: 'Gravity Inversion',
       description: 'After 0.5s, launch enemy champions into the air and lock their controls for 0.55s.',
       cooldown: 8,
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       icon: 'invert',
     },
     skill2: {
@@ -470,7 +486,7 @@ export const frontierHeroes: HeroDefinition[] = [
       name: 'Fold Space',
       description: 'Blink to the marker after 0.28s, striking enemies on arrival. Stuns interrupt the blink.',
       cooldown: 7.4,
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       icon: 'fold',
     },
     skill2: {
@@ -531,7 +547,7 @@ export const frontierHeroes: HeroDefinition[] = [
       description:
         'Three drone strikes hit the same point 0.32s apart, starting after 0.42s. Leave the nest to escape.',
       cooldown: 8.7,
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       icon: 'hive',
     },
     skill2: {
@@ -593,7 +609,7 @@ export const frontierHeroes: HeroDefinition[] = [
       description:
         'Strike after 0.38s for 44 extra damage against champions below 40% health. A champion kill resets Cull.',
       cooldown: 7.8,
-      keyLabel: 'Q / RMB',
+      keyLabel: 'Q',
       icon: 'cull',
     },
     skill2: {
@@ -647,14 +663,16 @@ export function frontierStats(id: FrontierId, s: ComputedHeroStats) {
   s.primaryRange = range * (1 + 0.2 * rank(1));
   s.primaryProjectileSpeed = speed;
   s.primaryPierce = id === 'oren' || id === 'neris' || !!rank(2);
-  s.lifestealRatio = (id === 'neris' ? 0.08 : 0) + (id === 'neris' || id === 'oren' ? 0.18 : 0.12) * rank(2);
+  s.lifestealRatio = (id === 'neris' ? 0.08 : 0) + (id === 'oren' ? 0.18 : 0.12) * rank(2);
   if (id === 'ferren') {
     s.primaryDotDuration = 2;
     s.primaryDotDps = 9;
   }
   s.skill1Damage = q * (1 + 0.2 * rank(3));
-  s.skill1Slow = (id === 'neris' ? 1 : 0.45) + 0.6 * rank(3);
-  s.skill1Stun = id === 'oren' ? 0.65 : id === 'vhor' ? 0.55 : 0;
+  s.skill1Slow = id === 'neris' ? 1 : 0.45;
+  s.skill1Heal = id === 'neris' ? 30 * rank(3) : 0;
+  s.skill1ExtraCount = id === 'keth' || id === 'mote' ? rank(3) : 0;
+  s.skill1Stun = id === 'oren' ? 0.65 + 0.3 * rank(3) : id === 'vhor' ? 0.55 : 0;
   s.skill1Radius = qr * (1 + 0.2 * rank(4));
   s.skill1Range = reach * (1 + 0.25 * rank(4));
   s.skill1Cooldown -= 1.2 * rank(5);
@@ -662,7 +680,7 @@ export function frontierStats(id: FrontierId, s: ComputedHeroStats) {
   s.skill2Damage = e + 24 * rank(6);
   s.skill2Radius = er * (1 + 0.2 * rank(6));
   s.skill2Cooldown -= 1.5 * rank(7);
-  s.skill2HealAlly = (id === 'neris' ? 32 : id === 'mote' ? 36 : 0) + 24 * rank(8);
+  s.skill2HealAlly = (id === 'neris' ? 48 : id === 'mote' ? 36 : 0) + 24 * rank(8);
   s.moveSpeed *= 1 + 0.12 * rank(9);
   s.extraJumps = rank(9);
   s.maxHp += 65 * rank(10);

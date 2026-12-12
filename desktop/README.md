@@ -37,7 +37,7 @@ push to `main` (or by hand from the Actions tab) and attaches them to the run as
 ## Controls on a controller
 
 L-stick move · A jump/hover · B or down: drop · R-stick aim (with light aim assist) · RT primary ·
-LB/LT skill 1 · RB skill 2 · X talent forge · Y recall · hold View: scoreboard · Start: pause.
+LT secondary attack · LB skill 1 · RB skill 2 · X talent forge · Y recall · hold View: scoreboard · Start: pause.
 Menus: D-pad/L-stick to move, A select, B back, R-stick scroll. Steam Deck: Steam + X opens the
 on-screen keyboard for the name / room code boxes.
 

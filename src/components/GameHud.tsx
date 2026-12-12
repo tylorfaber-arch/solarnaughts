@@ -1,3 +1,4 @@
+import { secondaryStats } from '../game/secondary';
 import { Crest } from './Heraldry';
 import { roomInviteUrl } from '../platform';
 import { usePadMode } from './usePadMode';
@@ -64,9 +65,9 @@ export function GameHud({
   onRecall,
 }: GameHudProps) {
   const padMode = usePadMode();
-  const PAD_SLOT_LABEL: Record<string, string> = { primary: 'RT', skill1: 'LB', skill2: 'RB' };
+  const PAD_SLOT_LABEL: Record<string, string> = { primary: 'RT', secondary: 'LT', skill1: 'LB', skill2: 'RB' };
   const [copiedRoom, setCopiedRoom] = useState(false);
-  const [hoveredAbility, setHoveredAbility] = useState<'primary' | 'skill1' | 'skill2' | null>(
+  const [hoveredAbility, setHoveredAbility] = useState<'primary' | 'secondary' | 'skill1' | 'skill2' | null>(
     null
   );
   const [hoveredForgedId, setHoveredForgedId] = useState<string | null>(null);
@@ -100,6 +101,7 @@ export function GameHud({
     window.setTimeout(() => setCopiedRoom(false), 1800);
   };
 
+  const alt=secondaryStats(heroDef.id,heroDef.upgrades,hud.player.upgrades);
   const abilities = [
     {
       slot: 'primary' as const,
@@ -107,6 +109,13 @@ export function GameHud({
       cd: hud.player.primaryCd,
       maxCd: hud.player.primaryMaxCd,
       extraLabel: null as string | null,
+    },
+    {
+      slot: 'secondary' as const,
+      meta: alt,
+      cd: hud.player.secondaryCd,
+      maxCd: alt.cooldown,
+      extraLabel: null,
     },
     {
       slot: 'skill1' as const,
@@ -707,7 +716,7 @@ export function GameHud({
           </div>
         </div>
 
-        {/* Bottom Center: Sculpted 3-Slot Ability Dock */}
+        {/* Bottom Center: Sculpted 4-Slot Ability Dock */}
         <div className="spell-dock pointer-events-auto relative relic-panel flex items-center gap-2.5 px-3 py-2 border">
           <Crest id={heroDef.id} />
           <RelicCorners color="var(--enamel)" />
@@ -717,7 +726,7 @@ export function GameHud({
             const cdPct = onCd ? Math.min(100, (ab.cd / Math.max(0.1, ab.maxCd)) * 100) : 0;
             const isHovered = hoveredAbility === ab.slot;
             const rowUpgradesCount = heroDef.upgrades
-              .filter((u) => u.row === ab.slot)
+              .filter((u) => u.row === (ab.slot === 'secondary' ? 'primary' : ab.slot))
               .reduce((acc, u) => acc + (hud.player.upgrades[u.id] ?? 0), 0);
 
             return (

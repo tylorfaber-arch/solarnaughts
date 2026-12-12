@@ -1,6 +1,7 @@
 // Cinematic Foley, Grand Symphonic Gothic-Cathedral Score & Voice Bus Engine
 
-export type MusicMode = 'none' | 'menu' | 'battle' | 'tension';
+import { Score, type MusicMode } from './score';
+export type { MusicMode } from './score';
 
 const NOTE_FREQ: Record<string, number> = {
   G1: 49.0,
@@ -101,9 +102,8 @@ class GameAudio {
 
   // Grand Symphonic Music Engine State
   private musicMode: MusicMode = 'none';
-  private schedulerId: number | null = null;
-  private nextStepTime = 0;
-  private stepIndex = 0;
+  private score?: Score;
+  private contested = false;
 
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
@@ -137,6 +137,7 @@ class GameAudio {
       this.musicBus = ctx.createGain();
       this.musicBus.gain.value = this.musicMuted ? 0 : this.getTargetMusicVolume(this.musicMode);
       this.musicBus.connect(this.musicDuckGain);
+      this.score = new Score(ctx, this.musicBus);
 
       // Lush 2.65s Stereo Cathedral Hall Convolution Reverb (early reflections + stone tail)
       this.reverbNode = ctx.createConvolver();
@@ -184,8 +185,8 @@ class GameAudio {
     if (ctx && ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
     }
-    if (this.musicMode !== 'none' && !this.musicMuted && this.schedulerId === null) {
-      this.startScheduler();
+    if (this.musicMode !== 'none' && !this.musicMuted) {
+      this.score?.play(this.musicMode, this.contested);
     }
   }
 
@@ -268,7 +269,6 @@ class GameAudio {
   public toggleMute(): boolean {
     this.muted = !this.muted;
     if (this.muted) {
-      this.stopScheduler();
       this.stopCurrentVoice();
       if (this.musicBus && this.ctx) {
         this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
@@ -295,7 +295,7 @@ class GameAudio {
         );
       }
       if (this.musicMode !== 'none' && !this.musicMuted) {
-        this.startScheduler();
+        this.score?.play(this.musicMode, this.contested);
       }
     }
     return this.muted;
@@ -308,7 +308,6 @@ class GameAudio {
   public toggleMusicMute(): boolean {
     this.musicMuted = !this.musicMuted;
     if (this.musicMuted) {
-      this.stopScheduler();
       if (this.musicBus && this.ctx) {
         this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
       }
@@ -322,7 +321,7 @@ class GameAudio {
         );
       }
       if (this.musicMode !== 'none') {
-        this.startScheduler();
+        this.score?.play(this.musicMode, this.contested);
       }
     }
     return this.musicMuted;
@@ -1145,419 +1144,18 @@ class GameAudio {
     }
   }
 
-  // === GRAND SYMPHONIC GOTHIC-CATHEDRAL SOUNDTRACK ENGINE ===
-
-  public setMusicMode(mode: MusicMode): void {
-    if (this.musicMode === mode) return;
-    const prev = this.musicMode;
+  public setMusicMode(mode: MusicMode, contested = false): void {
+    if (mode === this.musicMode && this.contested === contested) return;
     this.musicMode = mode;
-
-    if (mode === 'none') {
-      this.stopScheduler();
-      if (this.musicBus && this.ctx) {
-        this.musicBus.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.18);
-      }
+    this.contested = contested;
+    if (mode === 'none' || this.muted || this.musicMuted) {
+      this.score?.play('none');
       return;
     }
-
-    // Only reset phrase position when entering music from silence or switching menu <-> match
-    if (prev === 'none' || prev === 'menu' || mode === 'menu') {
-      this.stepIndex = 0;
-    }
-
-    if (this.muted || this.musicMuted) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    if (this.musicBus) {
-      this.musicBus.gain.setTargetAtTime(this.getTargetMusicVolume(mode), ctx.currentTime, 0.28);
-    }
-
-    if (this.schedulerId === null) {
-      this.startScheduler();
-    }
-  }
-
-  private startScheduler(): void {
-    if (this.schedulerId !== null || typeof window === 'undefined') return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    this.nextStepTime = ctx.currentTime + 0.08;
-    this.schedulerId = window.setInterval(() => this.tickMusicScheduler(), 50);
-  }
-
-  private stopScheduler(): void {
-    if (this.schedulerId !== null) {
-      clearInterval(this.schedulerId);
-      this.schedulerId = null;
-    }
-  }
-
-  private tickMusicScheduler(): void {
-    if (this.muted || this.musicMuted || this.musicMode === 'none') {
-      this.stopScheduler();
-      return;
-    }
-    const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
-
-    const bpm = this.musicMode === 'menu' ? 76 : this.musicMode === 'tension' ? 134 : 124;
-    const sixteenth = 60 / bpm / 4;
-    const lookahead = 0.18;
-
-    if (this.nextStepTime < ctx.currentTime - 0.3) {
-      this.nextStepTime = ctx.currentTime + 0.05;
-    }
-
-    const totalSteps = this.musicMode === 'menu' ? 256 : this.musicMode === 'tension' ? 256 : 512;
-
-    while (this.nextStepTime < ctx.currentTime + lookahead) {
-      const wrappedStep = this.stepIndex % totalSteps;
-      if (this.musicMode === 'menu') {
-        this.scheduleMenuOverture(wrappedStep, this.nextStepTime, sixteenth);
-      } else if (this.musicMode === 'tension') {
-        this.scheduleTensionReckoning(wrappedStep, this.nextStepTime, sixteenth);
-      } else {
-        this.scheduleBattleSymphony(wrappedStep, this.nextStepTime, sixteenth);
-      }
-      this.nextStepTime += sixteenth;
-      this.stepIndex = (this.stepIndex + 1) % 512;
-    }
-  }
-
-  /**
-   * MENU OVERTURE: "Cathedral of the Shattered Sun" (76 BPM, 16-bar 2-section symphonic score)
-   * Bars 0..7: Sanctum Awakening — Pipe Organ, Harp filigree, Tubular Bells, rising Formant Choir
-   * Bars 8..15: March of the Champions — Sweeping Bowed Strings theme, French Horn counterpoint, Timpani
-   */
-  private scheduleMenuOverture(step: number, time: number, sixteenth: number): void {
-    const bar = Math.floor(step / 16); // 0..15
-    const s = step % 16;
-
-    const chords: Array<{
-      bass: number;
-      organ: number[];
-      choir: number[];
-      arp: number[];
-      vowel: 'ah' | 'ooh' | 'eh';
-    }> = [
-      // Section A (Bars 0-7): Dm -> Bb -> Gm -> A7 | Dm -> C -> Bb -> A7
-      { bass: NOTE_FREQ.D2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4], arp: [NOTE_FREQ.D4, NOTE_FREQ.A4, NOTE_FREQ.F4, NOTE_FREQ.D5, NOTE_FREQ.A4, NOTE_FREQ.F4, NOTE_FREQ.E4, NOTE_FREQ.D4], vowel: 'ooh' },
-      { bass: NOTE_FREQ.Bb1, organ: [NOTE_FREQ.Bb1, NOTE_FREQ.F2, NOTE_FREQ.Bb2, NOTE_FREQ.D3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.Bb4], arp: [NOTE_FREQ.Bb3, NOTE_FREQ.F4, NOTE_FREQ.D4, NOTE_FREQ.Bb4, NOTE_FREQ.A4, NOTE_FREQ.F4, NOTE_FREQ.D4, NOTE_FREQ.F4], vowel: 'ooh' },
-      { bass: NOTE_FREQ.G1, organ: [NOTE_FREQ.G1, NOTE_FREQ.D2, NOTE_FREQ.G2, NOTE_FREQ.Bb2], choir: [NOTE_FREQ.D4, NOTE_FREQ.G4, NOTE_FREQ.Bb4], arp: [NOTE_FREQ.G3, NOTE_FREQ.D4, NOTE_FREQ.Bb4, NOTE_FREQ.G4, NOTE_FREQ.A4, NOTE_FREQ.G4, NOTE_FREQ.F4, NOTE_FREQ.D4], vowel: 'ooh' },
-      { bass: NOTE_FREQ.A1, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.Cs3], choir: [NOTE_FREQ.Cs4, NOTE_FREQ.E4, NOTE_FREQ.A4], arp: [NOTE_FREQ.A3, NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5, NOTE_FREQ.A4, NOTE_FREQ.G4, NOTE_FREQ.E4, NOTE_FREQ.Cs4], vowel: 'ah' },
-
-      { bass: NOTE_FREQ.D2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4], arp: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.D5, NOTE_FREQ.F5, NOTE_FREQ.D5, NOTE_FREQ.A4, NOTE_FREQ.F4], vowel: 'ah' },
-      { bass: NOTE_FREQ.C2, organ: [NOTE_FREQ.C2, NOTE_FREQ.G2, NOTE_FREQ.C3, NOTE_FREQ.E3], choir: [NOTE_FREQ.C4, NOTE_FREQ.E4, NOTE_FREQ.G4], arp: [NOTE_FREQ.C4, NOTE_FREQ.G4, NOTE_FREQ.E4, NOTE_FREQ.C5, NOTE_FREQ.G4, NOTE_FREQ.E4, NOTE_FREQ.D4, NOTE_FREQ.C4], vowel: 'ah' },
-      { bass: NOTE_FREQ.Bb1, organ: [NOTE_FREQ.Bb1, NOTE_FREQ.F2, NOTE_FREQ.Bb2, NOTE_FREQ.D3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.Bb4], arp: [NOTE_FREQ.Bb3, NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.Bb4, NOTE_FREQ.A4, NOTE_FREQ.F4, NOTE_FREQ.D4], vowel: 'ah' },
-      { bass: NOTE_FREQ.A1, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.Cs3], choir: [NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5], arp: [NOTE_FREQ.A3, NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5, NOTE_FREQ.E5, NOTE_FREQ.Cs5, NOTE_FREQ.A4, NOTE_FREQ.E4], vowel: 'ah' },
-
-      // Section B (Bars 8-15): Grand Heroic Swell — Dm -> F -> C -> Gm | Bb -> C -> Dm -> A7 (Coronation)
-      { bass: NOTE_FREQ.D2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.A3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.D5], arp: [NOTE_FREQ.D4, NOTE_FREQ.A4, NOTE_FREQ.D5, NOTE_FREQ.F5, NOTE_FREQ.D5, NOTE_FREQ.A4, NOTE_FREQ.F4, NOTE_FREQ.A4], vowel: 'ah' },
-      { bass: NOTE_FREQ.F2, organ: [NOTE_FREQ.F2, NOTE_FREQ.C3, NOTE_FREQ.F3, NOTE_FREQ.A3], choir: [NOTE_FREQ.C4, NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.C5], arp: [NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.C5, NOTE_FREQ.F5, NOTE_FREQ.C5, NOTE_FREQ.A4, NOTE_FREQ.F4, NOTE_FREQ.C4], vowel: 'ah' },
-      { bass: NOTE_FREQ.C2, organ: [NOTE_FREQ.C2, NOTE_FREQ.G2, NOTE_FREQ.C3, NOTE_FREQ.E3, NOTE_FREQ.G3], choir: [NOTE_FREQ.C4, NOTE_FREQ.E4, NOTE_FREQ.G4, NOTE_FREQ.C5], arp: [NOTE_FREQ.C4, NOTE_FREQ.G4, NOTE_FREQ.C5, NOTE_FREQ.E5, NOTE_FREQ.C5, NOTE_FREQ.G4, NOTE_FREQ.E4, NOTE_FREQ.G4], vowel: 'ah' },
-      { bass: NOTE_FREQ.G1, organ: [NOTE_FREQ.G1, NOTE_FREQ.D2, NOTE_FREQ.G2, NOTE_FREQ.Bb2, NOTE_FREQ.D3], choir: [NOTE_FREQ.D4, NOTE_FREQ.G4, NOTE_FREQ.Bb4], arp: [NOTE_FREQ.G3, NOTE_FREQ.Bb3, NOTE_FREQ.D4, NOTE_FREQ.G4, NOTE_FREQ.Bb4, NOTE_FREQ.G4, NOTE_FREQ.D4, NOTE_FREQ.Bb3], vowel: 'ooh' },
-
-      { bass: NOTE_FREQ.Bb1, organ: [NOTE_FREQ.Bb1, NOTE_FREQ.F2, NOTE_FREQ.Bb2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.Bb4, NOTE_FREQ.D5], arp: [NOTE_FREQ.Bb3, NOTE_FREQ.F4, NOTE_FREQ.Bb4, NOTE_FREQ.D5, NOTE_FREQ.F5, NOTE_FREQ.D5, NOTE_FREQ.Bb4, NOTE_FREQ.F4], vowel: 'ah' },
-      { bass: NOTE_FREQ.C2, organ: [NOTE_FREQ.C2, NOTE_FREQ.G2, NOTE_FREQ.C3, NOTE_FREQ.E3, NOTE_FREQ.G3], choir: [NOTE_FREQ.E4, NOTE_FREQ.G4, NOTE_FREQ.C5, NOTE_FREQ.E5], arp: [NOTE_FREQ.C4, NOTE_FREQ.G4, NOTE_FREQ.C5, NOTE_FREQ.E5, NOTE_FREQ.G5, NOTE_FREQ.E5, NOTE_FREQ.C5, NOTE_FREQ.G4], vowel: 'ah' },
-      { bass: NOTE_FREQ.D2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.A3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.D5], arp: [NOTE_FREQ.D4, NOTE_FREQ.A4, NOTE_FREQ.D5, NOTE_FREQ.F5, NOTE_FREQ.A5, NOTE_FREQ.F5, NOTE_FREQ.D5, NOTE_FREQ.A4], vowel: 'ah' },
-      { bass: NOTE_FREQ.A1, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.Cs3, NOTE_FREQ.E3], choir: [NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5], arp: [NOTE_FREQ.A3, NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5, NOTE_FREQ.E5, NOTE_FREQ.Cs5, NOTE_FREQ.A4, NOTE_FREQ.E4], vowel: 'ooh' },
-    ];
-    const ch = chords[bar];
-    const inGrand = bar >= 8;
-
-    // 1. Grand Cathedral Pipe Organ + Formant Choir foundation on beat 1
-    if (s === 0) {
-      this.orchPipeOrgan(ch.organ, time, sixteenth * 16.4, inGrand ? 0.13 : 0.105, inGrand ? 2100 : 1350);
-      if (bar >= 2) {
-        this.orchChoir(ch.choir, time + 0.04, sixteenth * 15.8, inGrand ? 0.175 : 0.125, ch.vowel);
-      }
-      // Deep Contrabass bowed pedal
-      this.orchStringLegato(ch.bass * 2, time, sixteenth * 15.5, inGrand ? 0.13 : 0.095, -0.35);
-    }
-
-    // 2. Cathedral Tubular Bells on structural arrivals
-    if (s === 0 && (bar === 0 || bar === 4 || bar === 8 || bar === 12 || bar === 14)) {
-      const bellNote = bar === 12 ? NOTE_FREQ.Bb4 : bar === 14 ? NOTE_FREQ.D5 : NOTE_FREQ.D4;
-      this.orchTubularBell(bellNote, time, inGrand ? 0.125 : 0.095, 2.8, bar % 4 === 0 ? -0.32 : 0.32);
-    }
-    if (s === 0 && (bar === 8 || bar === 14)) {
-      this.orchCymbal(time, 0.13, 2.4);
-    }
-
-    // 3. Arcane Harp arpeggio flowing across 8th notes
-    if (s % 2 === 0) {
-      const arpNote = ch.arp[(s / 2) % ch.arp.length];
-      const pan = ((s / 2) % 2 === 0 ? -0.28 : 0.28);
-      this.orchHarp(arpNote, time, sixteenth * 3.8, inGrand ? 0.08 : 0.068, pan);
-    }
-
-    // 4. Majestic Timpani Heartbeat & Rolls (builds through Section B)
-    if (bar >= 4 && s === 0) {
-      this.orchTimpani(ch.bass, time, inGrand ? 0.28 : 0.17, 0.65);
-    }
-    if (inGrand && (s === 8 || s === 12)) {
-      this.orchTimpani(ch.bass, time, s === 8 ? 0.19 : 0.14, 0.45);
-    }
-    if ((bar === 7 || bar === 15) && (s === 12 || s === 13 || s === 14 || s === 15)) {
-      this.orchTimpani(ch.bass, time, 0.12 + (s - 12) * 0.045, 0.25);
-    }
-
-    // 5. Soaring Legato Violins & French Horn Melody in Section B (Bars 8-15)
-    if (inGrand) {
-      const violinTheme: Record<number, Record<number, { n: number; len: number }>> = {
-        8: { 0: { n: NOTE_FREQ.A4, len: 6 }, 6: { n: NOTE_FREQ.D5, len: 6 }, 12: { n: NOTE_FREQ.F5, len: 4 } },
-        9: { 0: { n: NOTE_FREQ.E5, len: 4 }, 4: { n: NOTE_FREQ.F5, len: 4 }, 8: { n: NOTE_FREQ.C5, len: 8 } },
-        10: { 0: { n: NOTE_FREQ.G5, len: 6 }, 6: { n: NOTE_FREQ.F5, len: 4 }, 10: { n: NOTE_FREQ.E5, len: 6 } },
-        11: { 0: { n: NOTE_FREQ.D5, len: 8 }, 8: { n: NOTE_FREQ.Bb4, len: 4 }, 12: { n: NOTE_FREQ.A4, len: 4 } },
-        12: { 0: { n: NOTE_FREQ.D5, len: 6 }, 6: { n: NOTE_FREQ.F5, len: 6 }, 12: { n: NOTE_FREQ.Bb5, len: 4 } },
-        13: { 0: { n: NOTE_FREQ.A5, len: 6 }, 6: { n: NOTE_FREQ.G5, len: 4 }, 10: { n: NOTE_FREQ.E5, len: 6 } },
-        14: { 0: { n: NOTE_FREQ.F5, len: 8 }, 8: { n: NOTE_FREQ.A5, len: 8 } },
-        15: { 0: { n: NOTE_FREQ.E5, len: 10 }, 10: { n: NOTE_FREQ.Cs5, len: 6 } },
-      };
-      const vNote = violinTheme[bar]?.[s];
-      if (vNote) {
-        this.orchStringLegato(vNote.n, time, sixteenth * vNote.len * 1.04, 0.145, 0.22);
-      }
-
-      // Noble French Horn counter-calls
-      const hornCalls: Record<number, Record<number, { n: number; len: number }>> = {
-        8: { 0: { n: NOTE_FREQ.D4, len: 8 }, 8: { n: NOTE_FREQ.F4, len: 8 } },
-        10: { 0: { n: NOTE_FREQ.E4, len: 8 }, 8: { n: NOTE_FREQ.C4, len: 8 } },
-        12: { 0: { n: NOTE_FREQ.F4, len: 6 }, 6: { n: NOTE_FREQ.D4, len: 6 }, 12: { n: NOTE_FREQ.F4, len: 4 } },
-        14: { 0: { n: NOTE_FREQ.D4, len: 8 }, 8: { n: NOTE_FREQ.A4, len: 8 } },
-      };
-      const hNote = hornCalls[bar]?.[s];
-      if (hNote) {
-        this.orchBrass(hNote.n, time, sixteenth * hNote.len * 0.98, 0.125, -0.26);
-      }
-    }
-  }
-
-  /**
-   * BATTLE SYMPHONY: "Siege of the Reliquary" (124 BPM, 32-bar / 512-step 4-movement orchestral epic)
-   * Movement I  (Bars  0..7): Gathering Storm (Dm) — Driving Spiccato Strings, War Drums, Pipe Organ
-   * Movement II (Bars  8..15): Heroic Vanguard (Dm) — Soaring French Horn & Brass Main Theme, Marching Snares
-   * Movement III(Bars 16..23): Cathedral Crusade (Modulation to G minor -> Eb -> F -> A7) — Towering Choir, Violins & Bells
-   * Movement IV (Bars 24..31): Symphonic Tutti Finale (Dm) — Full Orchestra + Choir + Brass Climax + Anvil Strikes
-   */
-  private scheduleBattleSymphony(step: number, time: number, sixteenth: number): void {
-    const bar = Math.floor(step / 16); // 0..31
-    const s = step % 16;
-    const movement = Math.floor(bar / 8); // 0, 1, 2, 3
-    const mBar = bar % 8;
-
-    type BarHarmony = {
-      root: number;
-      fifth: number;
-      organ: number[];
-      choir: number[];
-      spiccato: number[];
-      vowel: 'ah' | 'ooh' | 'eh';
-    };
-
-    const dmSuite: BarHarmony[] = [
-      { root: NOTE_FREQ.D2, fifth: NOTE_FREQ.A2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4], spiccato: [NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.A3, NOTE_FREQ.D4], vowel: 'ah' },
-      { root: NOTE_FREQ.Bb1, fifth: NOTE_FREQ.F2, organ: [NOTE_FREQ.Bb1, NOTE_FREQ.F2, NOTE_FREQ.Bb2, NOTE_FREQ.D3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.Bb4], spiccato: [NOTE_FREQ.Bb2, NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.Bb3], vowel: 'ah' },
-      { root: NOTE_FREQ.C2, fifth: NOTE_FREQ.G2, organ: [NOTE_FREQ.C2, NOTE_FREQ.G2, NOTE_FREQ.C3, NOTE_FREQ.E3], choir: [NOTE_FREQ.C4, NOTE_FREQ.E4, NOTE_FREQ.G4], spiccato: [NOTE_FREQ.C3, NOTE_FREQ.E3, NOTE_FREQ.G3, NOTE_FREQ.C4], vowel: 'eh' },
-      { root: NOTE_FREQ.A1, fifth: NOTE_FREQ.E2, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.C3], choir: [NOTE_FREQ.C4, NOTE_FREQ.E4, NOTE_FREQ.A4], spiccato: [NOTE_FREQ.A2, NOTE_FREQ.C3, NOTE_FREQ.E3, NOTE_FREQ.A3], vowel: 'ooh' },
-      { root: NOTE_FREQ.D2, fifth: NOTE_FREQ.A2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4], spiccato: [NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.A3, NOTE_FREQ.D4], vowel: 'ah' },
-      { root: NOTE_FREQ.G1, fifth: NOTE_FREQ.D2, organ: [NOTE_FREQ.G1, NOTE_FREQ.D2, NOTE_FREQ.G2, NOTE_FREQ.Bb2], choir: [NOTE_FREQ.D4, NOTE_FREQ.G4, NOTE_FREQ.Bb4], spiccato: [NOTE_FREQ.G2, NOTE_FREQ.Bb2, NOTE_FREQ.D3, NOTE_FREQ.G3], vowel: 'ah' },
-      { root: NOTE_FREQ.Bb1, fifth: NOTE_FREQ.F2, organ: [NOTE_FREQ.Bb1, NOTE_FREQ.F2, NOTE_FREQ.Bb2, NOTE_FREQ.D3], choir: [NOTE_FREQ.F4, NOTE_FREQ.Bb4, NOTE_FREQ.D5], spiccato: [NOTE_FREQ.Bb2, NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.Bb3], vowel: 'ah' },
-      { root: NOTE_FREQ.A1, fifth: NOTE_FREQ.E2, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.Cs3], choir: [NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5], spiccato: [NOTE_FREQ.A2, NOTE_FREQ.Cs3, NOTE_FREQ.E3, NOTE_FREQ.A3], vowel: 'eh' },
-    ];
-
-    // Movement III Modulation: G minor -> Eb -> F -> Dm | Gm -> Eb -> Bb -> A7 (lifts back to Dm!)
-    const gmCrusade: BarHarmony[] = [
-      { root: NOTE_FREQ.G1, fifth: NOTE_FREQ.D2, organ: [NOTE_FREQ.G1, NOTE_FREQ.D2, NOTE_FREQ.G2, NOTE_FREQ.Bb2], choir: [NOTE_FREQ.G4, NOTE_FREQ.Bb4, NOTE_FREQ.D5], spiccato: [NOTE_FREQ.G3, NOTE_FREQ.Bb3, NOTE_FREQ.D4, NOTE_FREQ.G4], vowel: 'ah' },
-      { root: NOTE_FREQ.Eb2, fifth: NOTE_FREQ.Bb2, organ: [NOTE_FREQ.Eb2, NOTE_FREQ.Bb2, NOTE_FREQ.Eb3, NOTE_FREQ.G3], choir: [NOTE_FREQ.G4, NOTE_FREQ.Bb4, NOTE_FREQ.Eb5], spiccato: [NOTE_FREQ.Eb3, NOTE_FREQ.G3, NOTE_FREQ.Bb3, NOTE_FREQ.Eb4], vowel: 'ah' },
-      { root: NOTE_FREQ.F2, fifth: NOTE_FREQ.C3, organ: [NOTE_FREQ.F2, NOTE_FREQ.C3, NOTE_FREQ.F3, NOTE_FREQ.A3], choir: [NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.C5], spiccato: [NOTE_FREQ.F3, NOTE_FREQ.A3, NOTE_FREQ.C4, NOTE_FREQ.F4], vowel: 'ah' },
-      { root: NOTE_FREQ.D2, fifth: NOTE_FREQ.A2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.D5], spiccato: [NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.A3, NOTE_FREQ.D4], vowel: 'ooh' },
-      { root: NOTE_FREQ.G1, fifth: NOTE_FREQ.D2, organ: [NOTE_FREQ.G1, NOTE_FREQ.D2, NOTE_FREQ.G2, NOTE_FREQ.Bb2], choir: [NOTE_FREQ.G4, NOTE_FREQ.Bb4, NOTE_FREQ.D5], spiccato: [NOTE_FREQ.G3, NOTE_FREQ.Bb3, NOTE_FREQ.D4, NOTE_FREQ.G4], vowel: 'ah' },
-      { root: NOTE_FREQ.Eb2, fifth: NOTE_FREQ.Bb2, organ: [NOTE_FREQ.Eb2, NOTE_FREQ.Bb2, NOTE_FREQ.Eb3, NOTE_FREQ.G3], choir: [NOTE_FREQ.G4, NOTE_FREQ.Bb4, NOTE_FREQ.Eb5], spiccato: [NOTE_FREQ.Eb3, NOTE_FREQ.G3, NOTE_FREQ.Bb3, NOTE_FREQ.Eb4], vowel: 'ah' },
-      { root: NOTE_FREQ.Bb1, fifth: NOTE_FREQ.F2, organ: [NOTE_FREQ.Bb1, NOTE_FREQ.F2, NOTE_FREQ.Bb2, NOTE_FREQ.D3], choir: [NOTE_FREQ.F4, NOTE_FREQ.Bb4, NOTE_FREQ.D5], spiccato: [NOTE_FREQ.Bb2, NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.Bb3], vowel: 'ah' },
-      { root: NOTE_FREQ.A1, fifth: NOTE_FREQ.E2, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.Cs3], choir: [NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5], spiccato: [NOTE_FREQ.A2, NOTE_FREQ.Cs3, NOTE_FREQ.E3, NOTE_FREQ.A3], vowel: 'eh' },
-    ];
-
-    const h = movement === 2 ? gmCrusade[mBar] : dmSuite[mBar];
-
-    // 1. CINEMATIC WAR PERCUSSION (Taiko + Tuned Timpani + Marching Snare + Cymbals + Anvil)
-    const taikoHits = movement === 3 ? [0, 3, 6, 8, 10, 14] : [0, 6, 8, 14];
-    if (taikoHits.includes(s)) {
-      this.orchTaiko(time, s === 0 || s === 8 ? 0.36 : 0.23, s === 0 ? 96 : 112);
-    }
-    if (s === 0 || (movement >= 2 && s === 10)) {
-      this.orchTimpani(h.root, time, s === 0 ? 0.3 : 0.2, 0.45);
-    }
-    // Marching orchestral snare groove
-    if (s === 4 || s === 12) {
-      this.orchSnare(time, movement >= 1 ? 0.21 : 0.14, false);
-    } else if (movement >= 1 && (s === 7 || s === 11 || s === 15)) {
-      this.orchSnare(time, 0.08, true); // crisp ghost cadence
-    }
-    // Dramatic bar-end Timpani + Snare crescendo turnarounds
-    if ((mBar === 3 || mBar === 7) && s >= 12) {
-      this.orchTimpani(s === 15 ? h.fifth : h.root, time, 0.16 + (s - 12) * 0.05, 0.22);
-      if (s >= 13) this.orchSnare(time, 0.12 + (s - 13) * 0.04, true);
-    }
-    // Crash cymbals at movement entries & phrase peaks
-    if (s === 0 && (mBar === 0 || (mBar === 4 && movement >= 1))) {
-      this.orchCymbal(time, movement === 3 ? 0.2 : 0.14, 1.9);
-    }
-    // Gothic Iron Anvil strikes in Crusade & Finale movements
-    if (movement >= 2 && (s === 4 || (movement === 3 && s === 12))) {
-      this.orchAnvil(time, movement === 3 ? 0.095 : 0.065, s === 4 ? -0.35 : 0.35);
-    }
-
-    // 2. DRIVING 16TH-NOTE SPICCATO STRING OSTINATO (Hollywood epic momentum!)
-    const spiccPattern = [0, 1, 2, 1, 3, 2, 1, 2, 0, 1, 2, 3, 2, 1, 2, 1];
-    const playSpicc =
-      movement === 0 ? s % 2 === 0 || s === 3 || s === 11 : true;
-    if (playSpicc) {
-      const spFreq = h.spiccato[spiccPattern[s]];
-      const accent = s % 4 === 0 ? 1.25 : s % 2 === 0 ? 0.92 : 0.68;
-      this.orchSpiccato(
-        spFreq,
-        time,
-        sixteenth * 1.15,
-        (movement === 3 ? 0.115 : 0.095) * accent,
-        s % 2 === 0 ? -0.32 : 0.32
-      );
-    }
-
-    // 3. DEEP CONTRABASS & LOW BRASS FOUNDATION
-    if (s === 0 || s === 8) {
-      const lowFreq = s === 8 && mBar % 2 === 1 ? h.fifth : h.root;
-      this.orchLowBass(lowFreq, time, sixteenth * 7.6, movement === 3 ? 0.21 : 0.175);
-    }
-
-    // 4. GRAND CATHEDRAL PIPE ORGAN + FORMANT CHOIR
-    if (s === 0) {
-      this.orchPipeOrgan(
-        h.organ,
-        time,
-        sixteenth * 15.6,
-        movement === 3 ? 0.13 : 0.105,
-        movement >= 2 ? 2250 : 1550
-      );
-      if (movement >= 2 || (movement === 1 && mBar >= 4)) {
-        this.orchChoir(
-          h.choir,
-          time + 0.02,
-          sixteenth * 15.2,
-          movement === 3 ? 0.2 : 0.165,
-          h.vowel
-        );
-      }
-    }
-
-    // Cathedral Bell toll in Crusade & Finale
-    if (s === 0 && movement >= 2 && mBar % 2 === 0) {
-      this.orchTubularBell(h.root * 4, time, 0.1, 2.2, mBar % 4 === 0 ? -0.38 : 0.38);
-    }
-
-    // 5. SOARING MELODIC THEMES PER MOVEMENT
-    if (movement === 0) {
-      // Movement I: Arcane Harp & Cello anticipation motif
-      if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) {
-        const idx = s === 0 ? 0 : s === 3 ? 1 : s === 6 ? 2 : s === 8 ? 3 : s === 11 ? 2 : 1;
-        this.orchHarp(h.spiccato[idx] * 2, time, sixteenth * 2.6, 0.082, idx % 2 === 0 ? -0.25 : 0.25);
-      }
-    } else if (movement === 1 || movement === 3) {
-      // Movement II & IV: HEROIC FRENCH HORN & BRASS ANTHEM (plus Octave Violins in Movement IV!)
-      const heroicTheme: Record<number, Record<number, { n: number; len: number }>> = {
-        0: { 0: { n: NOTE_FREQ.D4, len: 3 }, 3: { n: NOTE_FREQ.F4, len: 3 }, 6: { n: NOTE_FREQ.A4, len: 6 }, 12: { n: NOTE_FREQ.G4, len: 4 } },
-        1: { 0: { n: NOTE_FREQ.F4, len: 6 }, 6: { n: NOTE_FREQ.D4, len: 4 }, 10: { n: NOTE_FREQ.F4, len: 6 } },
-        2: { 0: { n: NOTE_FREQ.G4, len: 3 }, 3: { n: NOTE_FREQ.A4, len: 3 }, 6: { n: NOTE_FREQ.C5, len: 6 }, 12: { n: NOTE_FREQ.G4, len: 4 } },
-        3: { 0: { n: NOTE_FREQ.A4, len: 10 }, 10: { n: NOTE_FREQ.G4, len: 2 }, 12: { n: NOTE_FREQ.E4, len: 4 } },
-        4: { 0: { n: NOTE_FREQ.D4, len: 3 }, 3: { n: NOTE_FREQ.F4, len: 3 }, 6: { n: NOTE_FREQ.A4, len: 4 }, 10: { n: NOTE_FREQ.D5, len: 6 } },
-        5: { 0: { n: NOTE_FREQ.Bb4, len: 6 }, 6: { n: NOTE_FREQ.A4, len: 4 }, 10: { n: NOTE_FREQ.G4, len: 6 } },
-        6: { 0: { n: NOTE_FREQ.F4, len: 3 }, 3: { n: NOTE_FREQ.A4, len: 3 }, 6: { n: NOTE_FREQ.D5, len: 6 }, 12: { n: NOTE_FREQ.C5, len: 4 } },
-        7: { 0: { n: NOTE_FREQ.A4, len: 6 }, 6: { n: NOTE_FREQ.G4, len: 2 }, 8: { n: NOTE_FREQ.A4, len: 4 }, 12: { n: NOTE_FREQ.Cs5, len: 4 } },
-      };
-      const hit = heroicTheme[mBar]?.[s];
-      if (hit) {
-        this.orchBrass(hit.n, time, sixteenth * hit.len * 0.96, movement === 3 ? 0.19 : 0.165, 0.15);
-        if (movement === 3) {
-          // Soaring high octave violins double the brass in the Finale!
-          this.orchStringLegato(hit.n * 2, time, sixteenth * hit.len * 1.05, 0.115, -0.22);
-        }
-      }
-    } else if (movement === 2) {
-      // Movement III: CATHEDRAL CRUSADE — Sweeping Violin melody in G minor + Brass counter-stabs
-      const crusadeTheme: Record<number, Record<number, { n: number; len: number }>> = {
-        0: { 0: { n: NOTE_FREQ.G5, len: 6 }, 6: { n: NOTE_FREQ.F5, len: 4 }, 10: { n: NOTE_FREQ.D5, len: 6 } },
-        1: { 0: { n: NOTE_FREQ.Eb5, len: 6 }, 6: { n: NOTE_FREQ.G5, len: 6 }, 12: { n: NOTE_FREQ.F5, len: 4 } },
-        2: { 0: { n: NOTE_FREQ.A5, len: 8 }, 8: { n: NOTE_FREQ.F5, len: 4 }, 12: { n: NOTE_FREQ.C5, len: 4 } },
-        3: { 0: { n: NOTE_FREQ.D5, len: 12 }, 12: { n: NOTE_FREQ.F5, len: 4 } },
-        4: { 0: { n: NOTE_FREQ.G5, len: 4 }, 4: { n: NOTE_FREQ.A5, len: 4 }, 8: { n: NOTE_FREQ.Bb5, len: 8 } },
-        5: { 0: { n: NOTE_FREQ.G5, len: 6 }, 6: { n: NOTE_FREQ.F5, len: 4 }, 10: { n: NOTE_FREQ.Eb5, len: 6 } },
-        6: { 0: { n: NOTE_FREQ.F5, len: 6 }, 6: { n: NOTE_FREQ.D5, len: 6 }, 12: { n: NOTE_FREQ.Bb4, len: 4 } },
-        7: { 0: { n: NOTE_FREQ.E5, len: 8 }, 8: { n: NOTE_FREQ.Cs5, len: 8 } },
-      };
-      const vHit = crusadeTheme[mBar]?.[s];
-      if (vHit) {
-        this.orchStringLegato(vHit.n, time, sixteenth * vHit.len * 1.06, 0.145, 0.24);
-      }
-      if (s === 0 || s === 10) {
-        this.orchBrass(h.root * 2, time, sixteenth * 3.2, 0.13, -0.2);
-      }
-    }
-  }
-
-  /**
-   * TENSION OVERDRIVE: "Final Reckoning" (134 BPM, 16-bar high-stakes siege score)
-   * Plays when an Ancient Core's shield drops or Wave Tier V+ arrives.
-   */
-  private scheduleTensionReckoning(step: number, time: number, sixteenth: number): void {
-    const bar = Math.floor(step / 16); // 0..15
-    const s = step % 16;
-
-    const tensionProg = [
-      { root: NOTE_FREQ.D2, organ: [NOTE_FREQ.D2, NOTE_FREQ.A2, NOTE_FREQ.D3, NOTE_FREQ.F3], choir: [NOTE_FREQ.D4, NOTE_FREQ.F4, NOTE_FREQ.A4, NOTE_FREQ.D5], spicc: [NOTE_FREQ.D3, NOTE_FREQ.F3, NOTE_FREQ.A3, NOTE_FREQ.D4] },
-      { root: NOTE_FREQ.Eb2, organ: [NOTE_FREQ.Eb2, NOTE_FREQ.Bb2, NOTE_FREQ.Eb3, NOTE_FREQ.G3], choir: [NOTE_FREQ.Eb4, NOTE_FREQ.G4, NOTE_FREQ.Bb4, NOTE_FREQ.Eb5], spicc: [NOTE_FREQ.Eb3, NOTE_FREQ.G3, NOTE_FREQ.Bb3, NOTE_FREQ.Eb4] },
-      { root: NOTE_FREQ.C2, organ: [NOTE_FREQ.C2, NOTE_FREQ.G2, NOTE_FREQ.C3, NOTE_FREQ.E3], choir: [NOTE_FREQ.C4, NOTE_FREQ.E4, NOTE_FREQ.G4, NOTE_FREQ.C5], spicc: [NOTE_FREQ.C3, NOTE_FREQ.E3, NOTE_FREQ.G3, NOTE_FREQ.C4] },
-      { root: NOTE_FREQ.A1, organ: [NOTE_FREQ.A1, NOTE_FREQ.E2, NOTE_FREQ.A2, NOTE_FREQ.Cs3], choir: [NOTE_FREQ.E4, NOTE_FREQ.A4, NOTE_FREQ.Cs5], spicc: [NOTE_FREQ.A2, NOTE_FREQ.Cs3, NOTE_FREQ.E3, NOTE_FREQ.A3] },
-    ];
-    const h = tensionProg[bar % 4];
-
-    // Relentless double-time Taiko + Timpani + Snare + Anvil siege rhythm
-    if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) {
-      this.orchTaiko(time, s === 0 || s === 8 ? 0.38 : 0.25, s === 0 ? 94 : 114);
-    }
-    if (s === 0 || s === 6 || s === 12) {
-      this.orchTimpani(h.root, time, s === 0 ? 0.32 : 0.22, 0.38);
-    }
-    if (s === 4 || s === 12) {
-      this.orchSnare(time, 0.24, false);
-      this.orchAnvil(time, 0.095, s === 4 ? -0.36 : 0.36);
-    } else if (s % 2 === 1) {
-      this.orchSnare(time, 0.075, true);
-    }
-    if (s === 0 && bar % 4 === 0) {
-      this.orchCymbal(time, 0.22, 1.9);
-      this.orchTubularBell(NOTE_FREQ.D4, time, 0.12, 2.2, 0.28);
-    }
-
-    // Relentless 16th-note spiccato strings
-    const spFreq = h.spicc[s % 4] * (s >= 8 ? 2 : 1);
-    this.orchSpiccato(spFreq, time, sixteenth * 1.05, s % 4 === 0 ? 0.13 : 0.09, s % 2 === 0 ? -0.35 : 0.35);
-
-    // Urgent Choir & Pipe Organ half-bar stabs
-    if (s === 0 || s === 8) {
-      this.orchLowBass(h.root, time, sixteenth * 7.2, 0.22);
-      this.orchPipeOrgan(h.organ, time, sixteenth * 7.6, 0.125, 2500);
-      this.orchChoir(h.choir, time, sixteenth * 7.4, 0.19, s === 0 ? 'ah' : 'eh');
-    }
-
-    // Blazing Brass Battle Call
-    const callNotes = [NOTE_FREQ.D5, NOTE_FREQ.F5, NOTE_FREQ.Eb5, NOTE_FREQ.Cs5];
-    if (s === 0 || s === 3 || s === 6 || s === 10) {
-      const baseN = callNotes[bar % 4];
-      const n = s === 3 ? baseN * 1.122 : s === 6 ? baseN * 1.25 : s === 10 ? baseN * 0.89 : baseN;
-      this.orchBrass(n, time, sixteenth * 2.6, 0.18, s % 2 === 0 ? 0.22 : -0.22);
-    }
+    if (!ctx || !this.musicBus) return;
+    this.musicBus.gain.setTargetAtTime(this.getTargetMusicVolume(mode), ctx.currentTime, .22);
+    this.score?.play(mode, contested);
   }
 
   // === SYMPHONIC ORCHESTRAL INSTRUMENT VOICES ===
@@ -1768,36 +1366,6 @@ class GameAudio {
     this.connectWithPan(g, pan, target, 0.44);
   }
 
-  /** Crisp Short-Bowed 16th-Note Spiccato Strings (epic orchestral battle momentum) */
-  private orchSpiccato(freq: number, time: number, dur: number, vol: number, pan = 0): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.musicBus) return;
-
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'lowpass';
-    bp.Q.value = 1.6;
-    bp.frequency.setValueAtTime(Math.min(3600, freq * 5.2), time);
-    bp.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.9), time + dur);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(vol, time + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-
-    for (const det of [-5.5, 5.5]) {
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, time);
-      osc.detune.setValueAtTime(det, time);
-      osc.connect(bp);
-      osc.start(time);
-      osc.stop(time + dur + 0.02);
-    }
-
-    bp.connect(g);
-    this.connectWithPan(g, pan, this.musicBus, 0.24);
-  }
-
   /** Heroic French Horn & Orchestral Brass Ensemble (warm saturation + brass attack flare) */
   private orchBrass(
     freq: number,
@@ -1843,40 +1411,6 @@ class GameAudio {
     this.connectWithPan(g, pan, target, 0.42);
   }
 
-  /** Deep Contrabass & Tuba Foundation */
-  private orchLowBass(freq: number, time: number, dur: number, vol: number): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.musicBus) return;
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.Q.value = 1.4;
-    lp.frequency.setValueAtTime(420, time);
-    lp.frequency.exponentialRampToValueAtTime(160, time + dur);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(vol, time + 0.025);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-
-    const saw = ctx.createOscillator();
-    saw.type = 'sawtooth';
-    saw.frequency.setValueAtTime(freq, time);
-    const sub = ctx.createOscillator();
-    sub.type = 'sine';
-    sub.frequency.setValueAtTime(freq, time);
-
-    saw.connect(lp);
-    sub.connect(lp);
-    lp.connect(g);
-    g.connect(this.musicBus);
-
-    saw.start(time);
-    sub.start(time);
-    saw.stop(time + dur + 0.03);
-    sub.stop(time + dur + 0.03);
-  }
-
   /** Tuned Orchestral Timpani matching chord roots */
   private orchTimpani(
     rootFreq: number,
@@ -1919,49 +1453,6 @@ class GameAudio {
     ov.start(time);
     osc.stop(time + dur + 0.03);
     ov.stop(time + dur + 0.03);
-  }
-
-  /** Deep Cinematic Taiko War Drum */
-  private orchTaiko(time: number, vol: number, startHz = 104): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.musicBus) return;
-
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(startHz, time);
-    osc.frequency.exponentialRampToValueAtTime(34, time + 0.16);
-
-    const shaper = ctx.createWaveShaper();
-    shaper.curve = this.softClipCurve;
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(vol, time + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.25);
-
-    osc.connect(shaper);
-    shaper.connect(g);
-    this.connectWithPan(g, 0, this.musicBus, 0.22);
-    osc.start(time);
-    osc.stop(time + 0.27);
-
-    // Drumhead slap transient
-    if (this.brownNoise) {
-      const src = ctx.createBufferSource();
-      src.buffer = this.brownNoise;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(420, time);
-      bp.Q.value = 1.0;
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(vol * 0.45, time);
-      ng.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
-      src.connect(bp);
-      bp.connect(ng);
-      ng.connect(this.musicBus);
-      src.start(time, Math.random() * 0.6, 0.1);
-      src.stop(time + 0.11);
-    }
   }
 
   /** Orchestral Marching Snare */
@@ -2028,30 +1519,6 @@ class GameAudio {
     src.stop(time + Math.min(1.48, dur));
   }
 
-  /** Metallic Cathedral Anvil Strike */
-  private orchAnvil(time: number, vol: number, pan = 0): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.musicBus) return;
-    const partials = [1180, 1790, 2640, 3890];
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(vol, time + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.42);
-
-    partials.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, time);
-      const pg = ctx.createGain();
-      pg.gain.value = 1 / (idx + 1);
-      osc.connect(pg);
-      pg.connect(g);
-      osc.start(time);
-      osc.stop(time + 0.45);
-    });
-    this.connectWithPan(g, pan, this.musicBus, 0.42);
-  }
-
   /** FM Tubular Cathedral Bell (inharmonic bronze strike + cathedral bloom) */
   private orchTubularBell(
     freq: number,
@@ -2096,44 +1563,6 @@ class GameAudio {
     carrier.start(time);
     mod.stop(time + dur + 0.04);
     carrier.stop(time + dur + 0.04);
-  }
-
-  /** Shimmering Concert Arcane Harp */
-  private orchHarp(freq: number, time: number, dur: number, vol: number, pan = 0): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.musicBus) return;
-
-    const carrier = ctx.createOscillator();
-    const mod = ctx.createOscillator();
-    const modG = ctx.createGain();
-    const lp = ctx.createBiquadFilter();
-    const g = ctx.createGain();
-
-    carrier.type = 'triangle';
-    carrier.frequency.setValueAtTime(freq, time);
-    mod.type = 'sine';
-    mod.frequency.setValueAtTime(freq * 2, time);
-    modG.gain.setValueAtTime(freq * 0.72, time);
-    modG.gain.exponentialRampToValueAtTime(1, time + dur * 0.45);
-
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(4200, time);
-    lp.frequency.exponentialRampToValueAtTime(840, time + dur);
-
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(vol, time + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-
-    mod.connect(modG);
-    modG.connect(carrier.frequency);
-    carrier.connect(lp);
-    lp.connect(g);
-    this.connectWithPan(g, pan, this.musicBus, 0.42);
-
-    mod.start(time);
-    carrier.start(time);
-    mod.stop(time + dur + 0.03);
-    carrier.stop(time + dur + 0.03);
   }
 }
 

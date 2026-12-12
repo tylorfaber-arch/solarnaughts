@@ -111,7 +111,7 @@ test('Neris pulls before healing her choir', () => {
   ally.hp = 50;
   foe.x = 1400;
   e();
-  assert.equal(ally.hp, 100);
+  assert.equal(ally.hp, 116);
   assert.equal(sim.heroes.length, 3);
 });
 test('Oren knocks enemies out and shields allies', () => {

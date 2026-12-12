@@ -1,3 +1,4 @@
+import { secondary, secondaryStats } from './secondary.ts';
 import { isFrontier, type FrontierId } from './frontier.ts';
 import { fastFallSpeed } from './movement';
 import { sweepHero, type HeroHit } from './hitboxes';
@@ -54,6 +55,7 @@ export interface HumanInputState extends PlayerInputPacket {
   queuedDrop: boolean;
   skill1Until: number;
   skill2Until: number;
+  secondaryUntil: number;
   queuedSkill1: boolean;
   queuedSkill2: boolean;
   queuedRecall: boolean;
@@ -420,6 +422,7 @@ export class ArenaSimulation {
       ? `${HERO_MAP[requestedHeroId].name} (You)`
       : hero.name;
     this.reconfigureHeroSlot(hero, requestedHeroId, preservedName);
+    hero.secondaryCd = 0;
     hero.primaryCd = 0;
     hero.skill1Cd = 0;
     hero.skill2Cd = 0;
@@ -459,6 +462,7 @@ export class ArenaSimulation {
       holdingJump: packet.holdingJump,
       wantDrop: packet.wantDrop,
       wantPrimary: packet.wantPrimary,
+      secondaryUntil: packet.wantSecondary ? this.matchTime + 0.14 : existing?.secondaryUntil ?? -1,
       wantSkill1: packet.wantSkill1,
       wantSkill2: packet.wantSkill2,
       wantRecall: packet.wantRecall,
@@ -639,6 +643,7 @@ export class ArenaSimulation {
         upgrades: { ...h.upgrades },
         grounded: h.grounded,
         isHovering: h.isHovering,
+        secondaryCd: Math.round(h.secondaryCd * 100) / 100,
         primaryCd: Math.round(h.primaryCd * 100) / 100,
         skill1Cd: Math.round(h.skill1Cd * 100) / 100,
         skill2Cd: Math.round(h.skill2Cd * 100) / 100,
@@ -877,6 +882,7 @@ export class ArenaSimulation {
       dropThroughTimer: 0,
       hoverFuel: 1,
       isHovering: false,
+      secondaryCd: 0,
       primaryCd: 0,
       skill1Cd: 0,
       skill2Cd: 0,
@@ -1064,6 +1070,7 @@ export class ArenaSimulation {
     h.solar += passiveGain;
     h.totalSolarEarned += passiveGain;
 
+    h.secondaryCd = Math.max(0, h.secondaryCd - dt);
     h.primaryCd = Math.max(0, h.primaryCd - dt);
     h.skill1Cd = Math.max(0, h.skill1Cd - dt);
     h.skill2Cd = Math.max(0, h.skill2Cd - dt);
@@ -1169,6 +1176,7 @@ export class ArenaSimulation {
       if (input) {
         input.queuedJump = false;
         input.queuedDrop = false;
+        input.secondaryUntil = -1;
         input.queuedSkill1 = false;
         input.queuedSkill2 = false;
         input.queuedRecall = false;
@@ -1181,6 +1189,7 @@ export class ArenaSimulation {
       if (input) {
         input.queuedJump = false;
         input.queuedDrop = false;
+        input.secondaryUntil = -1;
         input.queuedSkill1 = false;
         input.queuedSkill2 = false;
         input.queuedRecall = false;
@@ -1512,6 +1521,13 @@ export class ArenaSimulation {
 
     this.moveAndCollide(h, dt);
 
+    const wantSecondary = isHuman
+      ? (input?.secondaryUntil ?? -1) >= this.matchTime
+      : wantPrimary && Math.hypot(aimWorldX-h.x,aimWorldY-h.y) <= secondary[h.heroId].range;
+    if (wantSecondary && h.secondaryCd <= 0 && h.stunTimer <= 0 && h.spinTimer <= 0 && h.dashTimer <= 0) {
+      if (input) input.secondaryUntil = -1;
+      this.castSecondary(h);
+    }
     if (wantPrimary && h.primaryCd <= 0 && h.spinTimer <= 0 && h.dashTimer <= 0) {
       this.castPrimary(h, stats);
     }
@@ -1722,6 +1738,39 @@ export class ArenaSimulation {
       ) {
         this.droids.splice(i, 1);
       }
+    }
+  }
+
+  private castSecondary(h: HeroEntity): void {
+    const def = HERO_MAP[h.heroId];
+    const shot = secondaryStats(h.heroId,def.upgrades,h.upgrades);
+    h.secondaryCd = shot.cooldown;
+    h.primaryCd = Math.max(.22, h.primaryCd);
+    h.recoilTimer = .17;
+    if (h.heroId === 'xylar') {
+      h.cloakTimer = 0;
+      h.cloakCritReady = false;
+    }
+    if (shot.recoil) {
+      h.vx = -Math.cos(h.aimAngle) * shot.recoil;
+      h.vy = Math.min(-110,-Math.sin(h.aimAngle) * shot.recoil);
+      h.grounded = false;
+    }
+    this.emitFx({kind:'shoot',heroId:h.heroId,ownerId:h.id,x:h.x,y:h.y});
+    const life = shot.range / shot.speed;
+    for (let i=0;i<shot.count;i++) {
+      const angle = h.aimAngle + (i-(shot.count-1)/2)*shot.spread;
+      const dx=Math.cos(angle),dy=Math.sin(angle);
+      this.projectiles.push({
+        id:nextId('alt'),ownerId:h.id,team:h.team,kind:'secondary',
+        x:h.x+dx*20,y:h.y+dy*16-3,vx:dx*shot.speed,vy:dy*shot.speed,
+        radius:shot.radius,damage:shot.damage,healAmount:shot.heal??0,healSolarBonus:0,
+        splashRadius:shot.splash??0,gravity:0,bouncesLeft:0,pierce:!!shot.pierce,
+        hitIds:new Set(),slowDuration:shot.slow??0,stunDuration:shot.stun??0,life,maxLife:life,
+        color:def.accentColor,lifestealRatio:shot.drain??0,
+        dotKind:shot.burn?'burn':shot.venom?'venom':undefined,
+        dotDps:shot.burn?9:shot.venom?4:0,dotDuration:shot.burn??shot.venom
+      });
     }
   }
 
@@ -2139,10 +2188,10 @@ export class ArenaSimulation {
         rasp: 0.38,
       }[id];
       const reach = Math.min(stats.skill1Range, Math.hypot(aimWorldX - h.x, aimWorldY - h.y));
-      const count = id === 'keth' || id === 'mote' ? 3 : 1;
+      const count = id === 'keth' || id === 'mote' ? 3 + stats.skill1ExtraCount : 1;
       for (let i = 0; i < count; i++) {
         const distance =
-          id === 'keth' ? Math.max(0, Math.min(stats.skill1Range - 168, reach - 84)) + 84 * i : reach;
+          id === 'keth' ? Math.max(0, Math.min(stats.skill1Range - 84*(count-1), reach - 84)) + 84 * i : reach;
         const timer = delay + i * (id === 'mote' ? 0.32 : 0.22);
         this.hazards.push({
           id: nextId('field'),
@@ -3178,7 +3227,16 @@ export class ArenaSimulation {
       owner.grounded = false;
       this.clampEntityToArena(owner, true);
     }
+    const boosted = !!owner.upgrades[hz.kind+'_3'];
     const prey: HeroEntity[] = [];
+    if (hz.kind === 'neris' && boosted) {
+      const heal=computeHeroStats(owner.heroId,owner.upgrades).skill1Heal;
+      for(const ally of this.heroes){
+        if(ally.team===owner.team && ally!==owner && !ally.inDropPod && Math.hypot(ally.x-hz.x,ally.y-hz.y)<=hz.radius+14) {
+          this.healHero(ally,heal);
+        }
+      }
+    }
     // Read existing debuffs before applying this field's slow.
     for (const other of this.heroes) {
       if (!other.alive || other.inDropPod || other.team === hz.team || other.invulnTimer > 0) continue;
@@ -3187,15 +3245,18 @@ export class ArenaSimulation {
       if (Math.hypot(dx, dy) > hz.radius + 14) continue;
       if (hz.kind === 'rasp') {
         prey.push(other);
-        if (other.hp < other.maxHp * 0.4) this.applyDamageToHero(other, 44, owner);
+        if (other.hp < other.maxHp * (boosted ? .5 : .4)) this.applyDamageToHero(other, 44, owner);
       } else if (hz.kind === 'vhor') {
-        other.vy = -460;
+        other.vy = boosted ? -610 : -460;
         other.grounded = false;
       } else if (hz.kind === 'ysra' && other.slowTimer > 0) {
-        other.stunTimer = Math.max(other.stunTimer, 1.1);
+        other.stunTimer = Math.max(other.stunTimer, boosted ? 1.45 : 1.1);
         this.emitFx({ kind: 'text', x: other.x, y: other.y - 45, text: 'FROZEN', color: hz.color, scale: 1 });
-      } else if (hz.kind === 'ferren' && other.burnTimer > 0) {
-        this.applyDamageToHero(other, 35, owner);
+      } else if (hz.kind === 'ferren') {
+        if(other.burnTimer > 0) this.applyDamageToHero(other, 35, owner);
+        if(boosted) this.applyBurnToHero(other,owner,9,2);
+      } else if (hz.kind === 'silex' && boosted) {
+        owner.skill2Cd = Math.max(0,owner.skill2Cd-1);
       } else if (hz.kind === 'neris') {
         other.x += dx * 0.76;
         other.y += dy * 0.65;
@@ -3970,7 +4031,7 @@ export class ArenaSimulation {
         } else if (p.kind === 'soul_orb' && ownerStats?.capstones['cd_p1']) {
           this.dealAreaDamage(owner, p.x, p.y, 75, Math.round(p.damage * 1.1), p.slowDuration, 0, '#2DD4BF', false);
           this.emitFx({ kind: 'explosion', x: p.x, y: p.y, radius: 75, color: '#2DD4BF', heavy: false, ownerId: p.ownerId });
-        } else if (p.splashRadius > 0 && (p.kind === 'dynamite' || p.kind === 'mortar' || p.kind === 'spear')) {
+        } else if (p.splashRadius > 0 && (p.kind === 'dynamite' || p.kind === 'mortar' || p.kind === 'spear' || p.kind === 'secondary')) {
           this.detonateProjectile(p, owner);
         }
         this.projectiles.splice(i, 1);
@@ -4018,7 +4079,7 @@ export class ArenaSimulation {
         for (const ally of this.heroes) {
           if (!ally.alive || ally.inDropPod || ally.team !== p.team || ally.id === p.ownerId) continue;
           if (p.hitIds.has(`heal_${ally.id}`)) continue;
-          if (Math.hypot(ally.x - p.x, ally.y - p.y) <= p.radius + 22) {
+          if (sweepHero(ally, prevX, prevY, p.x, p.y, p.radius + 5)) {
             p.hitIds.add(`heal_${ally.id}`);
             const healed = this.healHero(ally, p.healAmount);
             if (ownerStats?.capstones['sr_p2'] && p.kind === 'revolver') {
@@ -4027,10 +4088,10 @@ export class ArenaSimulation {
             if (ownerStats?.capstones['kr_p1'] && p.kind === 'biobeam') {
               ally.shield = Math.min(240, ally.shield + 26);
             }
-            if (owner && ownerStats?.capstones['kr_p3'] && p.kind === 'biobeam') {
-              this.healHero(owner, p.healAmount * 0.5);
+            if (healed > 0 && owner && ownerStats?.capstones['kr_p3'] && p.kind === 'biobeam') {
+              this.healHero(owner, healed * 0.5);
             }
-            if (owner && ownerStats?.capstones['kr_u3']) {
+            if (healed > 0 && owner && ownerStats?.capstones['kr_u3']) {
               owner.skill1Cd = Math.max(0, owner.skill1Cd - 0.4);
               owner.skill2Cd = Math.max(0, owner.skill2Cd - 0.4);
             }
@@ -4101,7 +4162,17 @@ export class ArenaSimulation {
             extraHitDmg += 14;
           }
           const heroTargetMult = p.kind === 'droid_shot' ? 0.45 : 1;
+          const healthBefore = h.hp;
           this.applyDamageToHero(h, (p.damage + extraHitDmg) * heroTargetMult, owner);
+          if (owner && p.kind === 'secondary' && h.invulnTimer <= 0) {
+            const impulse = secondary[owner.heroId].push;
+            if (impulse) {
+              h.vx = Math.sign(p.vx)*impulse;
+              h.vy = -145;
+              h.grounded = false;
+            }
+          }
+          if (h.hp < healthBefore && p.kind === 'neris' && owner) this.pearlHeal(owner,14);
           if (owner && p.dotKind === 'venom' && p.dotDps && p.dotDuration) {
             const stacks = ownerStats?.capstones['vp_p1'] ? 2 : 1;
             this.applyVenomToHero(h, owner, stacks, p.dotDps, p.dotDuration);
@@ -4161,6 +4232,7 @@ export class ArenaSimulation {
             break;
           }
           this.damageDroid(d, p.damage, owner);
+          if (p.kind === 'neris' && owner) this.pearlHeal(owner,5);
           if (owner && d.hp > 0 && p.dotKind === 'venom' && p.dotDps && p.dotDuration) {
             this.applyVenomToDroid(d, owner, 1, p.dotDps, p.dotDuration);
           } else if (owner && d.hp > 0 && p.dotKind === 'burn' && p.dotDps && p.dotDuration) {
@@ -4194,6 +4266,7 @@ export class ArenaSimulation {
         if (s.team === p.team || s.kind === 'drone' || p.hitIds.has(s.id)) continue;
         if (Math.hypot(s.x - p.x, s.y - p.y) <= p.radius + 22) {
           p.hitIds.add(s.id);
+          if (p.kind === 'neris' && owner && s.hp > 0) this.pearlHeal(owner,5);
           s.hp -= p.damage;
           s.hitFlashTimer = 0.1;
           if (!p.pierce) {
@@ -4214,6 +4287,7 @@ export class ArenaSimulation {
           if (Math.hypot(c.x - p.x, c.y - p.y) <= p.radius + 20) {
             p.hitIds.add(c.id);
             this.damageCreep(c, p.damage, owner);
+            if (p.kind === 'neris') this.pearlHeal(owner,5);
             if (!p.pierce) {
               consumed = true;
               break;
@@ -4419,7 +4493,7 @@ export class ArenaSimulation {
       for (const ally of this.heroes) {
         if (!ally.alive || ally.inDropPod || ally.team !== owner.team) continue;
         if (Math.hypot(ally.x - p.x, ally.y - p.y) <= p.splashRadius + 40) {
-          this.healHero(ally, 65);
+          this.healHero(ally, ownerStats.skill1Heal);
           ally.shield = Math.max(ally.shield, 45);
         }
       }
@@ -4790,6 +4864,18 @@ export class ArenaSimulation {
         winner === 'blue' ? 'gold' : 'red',
         6.0
       );
+    }
+  }
+
+  private pearlHeal(owner: HeroEntity, amount: number) {
+    if (!owner.alive || owner.inDropPod || owner.heroId !== 'neris') return;
+    if (owner.upgrades.neris_2) amount += amount === 14 ? 6 : 2;
+    for (const ally of this.heroes) {
+      if (ally === owner || ally.team !== owner.team || ally.inDropPod || !ally.alive) continue;
+      if (Math.hypot(ally.x-owner.x,ally.y-owner.y) > 240) continue;
+      if (this.healHero(ally,amount)>0) {
+        this.emitFx({kind:'ring',x:ally.x,y:ally.y,radius:30,color:'#5EEAD4'});
+      }
     }
   }
 

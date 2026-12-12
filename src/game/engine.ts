@@ -161,6 +161,7 @@ export class GameEngine {
   private mouseWorldY = 360;
   private queuedJump = false;
   private queuedDrop = false;
+  private queuedSecondary = false;
   private queuedSkill1 = false;
   private queuedSkill2 = false;
   private queuedRecall = false;
@@ -568,7 +569,10 @@ export class GameEngine {
     }
     if (this.phase !== 'PLAYING') return;
     if (e.button === 0) this.mouseDownLeft = true;
-    else if (e.button === 2) this.queuedSkill1 = true;
+    else if (e.button === 2) {
+      this.handleMouseMove(e);
+      this.queuedSecondary = true;
+    }
   };
 
   private handleMouseUp = (e: MouseEvent) => {
@@ -582,6 +586,7 @@ export class GameEngine {
   private clearHeldInputs = () => {
     this.heldKeys.clear();
     this.mouseDownLeft = false;
+    this.queuedSecondary = false;
     this.padFrame = null;
   };
 
@@ -632,6 +637,7 @@ export class GameEngine {
         this.heldKeys.has('Space') || this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp') || !!pad?.held[PAD.A],
       wantDrop: this.queuedDrop,
       wantPrimary: this.mouseDownLeft || !!pad?.held[PAD.RT],
+      wantSecondary: this.queuedSecondary,
       wantSkill1: this.queuedSkill1,
       wantSkill2: this.queuedSkill2,
       wantRecall: this.queuedRecall,
@@ -679,7 +685,8 @@ export class GameEngine {
     const stickDown = f.ly > 0.7 && Math.abs(f.lx) < 0.6;
     if (f.pressed[PAD.B] || f.pressed[PAD.DOWN] || (stickDown && !this.padStickDown)) this.queuedDrop = true;
     this.padStickDown = stickDown;
-    if (f.pressed[PAD.LB] || f.pressed[PAD.LT]) this.queuedSkill1 = true;
+    if (f.pressed[PAD.LT]) this.queuedSecondary = true;
+    if (f.pressed[PAD.LB]) this.queuedSkill1 = true;
     if (f.pressed[PAD.RB]) this.queuedSkill2 = true;
     if (f.pressed[PAD.Y]) this.queuedRecall = true;
   }
@@ -789,7 +796,19 @@ export class GameEngine {
   private syncDynamicMusic(cores: CoreDrillEntity[]): void {
     if (this.phase !== 'PLAYING') return;
     const anyCoreExposed = cores.some((c) => !c.shielded);
-    gameAudio.setMusicMode(this.waveTier >= 5 || anyCoreExposed ? 'tension' : 'battle');
+    const player = this.getLocalPlayerHero();
+    const roster = this.localSim?.heroes ?? this.mirrorHeroes.values();
+    let contested = false;
+    if (player?.alive && !player.inDropPod) {
+      for (const other of roster) {
+        if (other.team === player.team || !other.alive || other.inDropPod || other.cloakTimer > 0) continue;
+        if (Math.hypot(other.x - player.x, other.y - player.y) < 460) {
+          contested = true;
+          break;
+        }
+      }
+    }
+    gameAudio.setMusicMode(this.waveTier >= 5 || anyCoreExposed ? 'tension' : 'battle', contested);
 
     // Announcer cues for Reliquary Towers falling & Ancient Core shield dropping
     const turrets =
@@ -918,7 +937,7 @@ export class GameEngine {
     if (me && this.ws && this.ws.readyState === WebSocket.OPEN && this.phase === 'PLAYING') {
       const pkt = this.sampleInputPacket(me.x, me.y);
       const inputKey = `${pkt.moveDir}|${pkt.holdingJump ? 1 : 0}|${pkt.wantPrimary ? 1 : 0}|${Math.round(pkt.aimAngle * 16)}`;
-      const hasEdge = pkt.wantJump || pkt.wantDrop || pkt.wantSkill1 || pkt.wantSkill2 || pkt.wantRecall;
+      const hasEdge = pkt.wantSecondary || pkt.wantJump || pkt.wantDrop || pkt.wantSkill1 || pkt.wantSkill2 || pkt.wantRecall;
       const isActivelyMoving = pkt.moveDir !== 0 || !me.grounded || me.inDropPod || Math.abs(me.vx) > 4;
 
       this.inputSendTimer -= dt;
@@ -1274,6 +1293,7 @@ export class GameEngine {
           dropThroughTimer: 0,
           hoverFuel: 1,
           isHovering: sh.isHovering,
+          secondaryCd: sh.secondaryCd ?? 0,
           primaryCd: sh.primaryCd,
           skill1Cd: sh.skill1Cd,
           skill2Cd: sh.skill2Cd,
@@ -1344,6 +1364,7 @@ export class GameEngine {
         existing.totalSolarEarned = sh.totalSolarEarned;
         existing.totalSolarSpent = sh.totalSolarSpent;
         existing.upgrades = { ...sh.upgrades };
+        existing.secondaryCd = sh.secondaryCd ?? 0;
         existing.primaryCd = sh.primaryCd;
         existing.skill1Cd = sh.skill1Cd;
         existing.skill2Cd = sh.skill2Cd;
@@ -1918,6 +1939,7 @@ export class GameEngine {
   private clearEdgeTriggers(): void {
     this.queuedJump = false;
     this.queuedDrop = false;
+    this.queuedSecondary = false;
     this.queuedSkill1 = false;
     this.queuedSkill2 = false;
     this.queuedRecall = false;
@@ -2268,6 +2290,7 @@ export class GameEngine {
         respawnTimer: Math.ceil(player.respawnTimer),
         inDropPod: player.inDropPod,
         recallTimer: player.recallTimer,
+        secondaryCd: player.secondaryCd,
         primaryCd: player.primaryCd,
         primaryMaxCd: stats.primaryCooldown,
         skill1Cd: player.skill1Cd,

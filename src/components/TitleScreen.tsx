@@ -1,3 +1,4 @@
+import { secondary } from '../game/secondary';
 import { Crest, heroTheme } from './Heraldry';
 import { roomInviteUrl } from '../platform';
 import { usePadMode } from './usePadMode';
@@ -112,7 +113,7 @@ export function TitleScreen({
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [voiceCycleIdx, setVoiceCycleIdx] = useState(0);
   const [hoveredAbility, setHoveredAbility] = useState<{
-    slot: 'primary' | 'skill1' | 'skill2';
+    slot: 'primary' | 'secondary' | 'skill1' | 'skill2';
     rect: DOMRect;
   } | null>(null);
 
@@ -379,8 +380,8 @@ export function TitleScreen({
                 <span>{activeHero.mobilityLabel}</span>
               </div>
               <div className="spellbook">
-                {(['primary', 'skill1', 'skill2'] as const).map((slot, index) => {
-                  const ab = activeHero[slot];
+                {(['primary', 'secondary', 'skill1', 'skill2'] as const).map((slot, index) => {
+                  const ab = slot === 'secondary' ? secondary[activeHero.id] : activeHero[slot];
                   return (
                     <div
                       key={slot}
@@ -402,7 +403,7 @@ export function TitleScreen({
                         <div className="flex flex-wrap items-baseline justify-between gap-x-1">
                           <h4>{ab.name}</h4>
                           <small>
-                            {padMode ? ['RT', 'LB', 'RB'][index] : ab.keyLabel} · {ab.cooldown}s
+                            {padMode ? ['RT', 'LT', 'LB', 'RB'][index] : ab.keyLabel} · {ab.cooldown}s
                           </small>
                         </div>
                         <p>{ab.description}</p>
@@ -642,7 +643,7 @@ export function TitleScreen({
                 <strong className="text-slate-200">B / Down</strong> Drop / Fast-fall ·{' '}
                 <strong className="text-slate-200">R-Stick</strong> Aim ·{' '}
                 <strong className="text-slate-200">RT</strong> Primary ·{' '}
-                <strong className="text-slate-200">LB/LT</strong> Skill 1 ·{' '}
+                <strong className="text-slate-200">LT</strong> Secondary · <strong>LB</strong> Skill 1 ·{' '}
                 <strong className="text-slate-200">RB</strong> Skill 2 ·{' '}
                 <strong className="text-slate-200">X</strong> Talent Forge ·{' '}
                 <strong className="text-slate-200">Y</strong> Recall ·{' '}
@@ -657,7 +658,7 @@ export function TitleScreen({
                 <strong className="text-slate-200">W/Space</strong> Jump/Hover ·{' '}
                 <strong className="text-slate-200">S</strong> Drop / Fast-fall ·{' '}
                 <strong className="text-slate-200">LMB</strong> Primary ·{' '}
-                <strong className="text-slate-200">Q/RMB</strong> Skill 1 ·{' '}
+                <strong className="text-slate-200">RMB</strong> Secondary · <strong>Q</strong> Skill 1 ·{' '}
                 <strong className="text-slate-200">E/Shift</strong> Skill 2 ·{' '}
                 <strong className="text-slate-200">B</strong> Talent Forge ·{' '}
                 <strong className="text-slate-200">R</strong> Recall ·{' '}

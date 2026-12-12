@@ -4973,7 +4973,22 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: ProjectileEntity, time
   drawGlow(ctx, 0, 0, Math.max(14, p.radius * 2.4) * (1 + Math.sin(time * 30 + p.x * 0.05) * 0.08), p.color || '#FFFFFF', 0.75);
   const angle = Math.atan2(p.vy, p.vx);
 
-  if (isFrontier(p.kind)) {
+  if (p.kind === 'secondary') {
+    ctx.rotate(angle);
+    ctx.strokeStyle = '#fff7dd';
+    ctx.fillStyle = p.color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(1.5*p.radius,0);
+    ctx.quadraticCurveTo(0,-p.radius,-2*p.radius,-p.radius);
+    ctx.lineTo(-p.radius*.65,0);
+    ctx.lineTo(-2*p.radius,p.radius);
+    ctx.quadraticCurveTo(0,p.radius,1.5*p.radius,0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-p.radius,-1,p.radius*1.6,2);
+  } else if (isFrontier(p.kind)) {
     drawFrontierShot(ctx,p,angle);
   } else if (p.kind === 'cleaver') {
     ctx.rotate(angle);

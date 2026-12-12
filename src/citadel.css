@@ -219,3 +219,11 @@
 @media (min-width: 980px) and (max-height: 760px) {
   .champion-tile { height: 80px }
 }
+@media(min-width:980px) and (max-height:800px){
+ .champion-info .spellbook {gap:6px}
+ .champion-info .spell p {font-size:11.5px;line-height:1.27}
+ .champion-info .spell {grid-template-columns:32px 1fr;gap:9px}
+ .champion-info .spell-icon {width:32px;height:32px}
+ .champion-info .builds {display:none}
+ .match .ability-slot {width:55px;height:55px}
+}

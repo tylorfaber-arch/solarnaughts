@@ -17,6 +17,7 @@ export interface PlayerInputPacket {
   holdingJump: boolean;
   wantDrop: boolean;
   wantPrimary: boolean;
+  wantSecondary?: boolean;
   wantSkill1: boolean;
   wantSkill2: boolean;
   wantRecall: boolean;
@@ -100,6 +101,7 @@ export interface NetHeroSnapshot {
   upgrades: Record<string, number>;
   grounded: boolean;
   isHovering: boolean;
+  secondaryCd: number;
   primaryCd: number;
   skill1Cd: number;
   skill2Cd: number;

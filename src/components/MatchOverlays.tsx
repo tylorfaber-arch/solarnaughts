@@ -280,7 +280,7 @@ export function PauseModal({
                   <span><strong className="text-white">A</strong> Jump & Pad Launch</span>
                   <span><strong className="text-white">B / Down</strong> Drop through glass · Fast-fall in air</span>
                   <span><strong className="text-white">R-Stick + RT</strong> Aim & Primary</span>
-                  <span><strong className="text-white">LB / LT</strong> Skill 1</span>
+                  <span><strong className="text-white">LT</strong> Secondary · <strong>LB</strong> Skill 1</span>
                   <span><strong className="text-white">RB</strong> Skill 2</span>
                   <span><strong className="text-white">X</strong> Talent Forge</span>
                   <span><strong className="text-white">Y</strong> Recall to Sanctum</span>
@@ -291,7 +291,7 @@ export function PauseModal({
               <span><strong className="text-white">W / Space</strong> Jump & Pad Launch</span>
               <span><strong className="text-white">S</strong> Drop through glass · Fast-fall in air</span>
               <span><strong className="text-white">LMB</strong> Primary Attack</span>
-              <span><strong className="text-white">Q / RMB</strong> Skill 1</span>
+              <span><strong className="text-white">RMB</strong> Secondary · <strong>Q</strong> Skill 1</span>
               <span><strong className="text-white">E / Shift</strong> Skill 2</span>
               <span><strong className="text-white">B</strong> Talent Forge</span>
               <span><strong className="text-white">R</strong> Recall to Sanctum</span>

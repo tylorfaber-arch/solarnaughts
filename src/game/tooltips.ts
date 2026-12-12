@@ -1,3 +1,4 @@
+import { secondaryBonus, secondaryStats } from './secondary.ts';
 import { isFrontier } from './frontier';
 import { canForgeTalent, computeHeroStats, HERO_MAP } from './heroes';
 import type { ComputedHeroStats, HeroId, SkillRowKey, TalentAspect, UpgradeNode } from './types';
@@ -70,18 +71,28 @@ export const ASPECT_META: Record<
 
 export function buildAbilityTooltip(
   heroId: HeroId,
-  slot: 'primary' | 'skill1' | 'skill2',
+  slot: 'primary' | 'secondary' | 'skill1' | 'skill2',
   stats: ComputedHeroStats,
   upgrades: Record<string, number>
 ): AbilityTooltipData {
   const def = HERO_MAP[heroId];
-  const meta = slot === 'primary' ? def.primary : slot === 'skill1' ? def.skill1 : def.skill2;
-  const rowNodes = def.upgrades.filter((u) => u.row === slot);
+  const alt = secondaryStats(heroId,def.upgrades,upgrades);
+  const meta = slot === 'secondary' ? alt : def[slot];
+  const description=heroId==='neris' && slot==='primary' && upgrades.neris_2
+    ? 'Pierce foes and drain life. Allies within 240 px of Neris heal 20 per champion hit or 7 per other unit.'
+    : meta.description;
+  const rowNodes = def.upgrades.filter((u) => u.row === (slot === 'secondary' ? 'primary' : slot));
 
   const lines: TooltipStatLine[] = [];
   let cd = meta.cooldown;
 
-  if (slot === 'primary') {
+  if (slot === 'secondary') {
+    lines.push({label:'Damage',value:alt.count>1?alt.count+' × '+alt.damage:String(alt.damage),highlight:'gold'},
+      {label:'Range',value:alt.range+' px'});
+    if(alt.heal)lines.push({label:'Ally heal per hit',value:alt.heal+' HP',highlight:'emerald'});
+    if(alt.slow)lines.push({label:'Slow',value:alt.slow+'s'});
+    if(alt.stun)lines.push({label:'Stun',value:alt.stun+'s'});
+  } else if (slot === 'primary') {
     cd = stats.primaryCooldown;
     lines.push({
       label: 'Damage',
@@ -156,6 +167,9 @@ export function buildAbilityTooltip(
   } else if (slot === 'skill1') {
     cd = stats.skill1Cooldown;
     if (isFrontier(heroId)) {
+      if(stats.skill1ExtraCount)lines.push({label:'Strikes',value:String(3+stats.skill1ExtraCount)});
+      if(stats.skill1Heal)lines.push({label:'Ally heal',value:stats.skill1Heal+' HP'});
+      if(stats.skill1Stun)lines.push({label:'Stun',value:stats.skill1Stun.toFixed(2)+'s'});
       lines.push({label:'Impact',value:String(Math.round(stats.skill1Damage)),highlight:'gold'},
         {label:'Range',value:Math.round(stats.skill1Range)+' px'},
         {label:'Radius',value:Math.round(stats.skill1Radius)+' px'},
@@ -308,19 +322,20 @@ export function buildAbilityTooltip(
     }
   }
 
+  const effect = (node:UpgradeNode) => slot === 'secondary' ? secondaryBonus[rowNodes.indexOf(node)] : node.perRankText;
   const forgedUpgrades = rowNodes
     .filter((u) => (upgrades[u.id] ?? 0) > 0)
     .map((u) => ({
       name: u.name,
       rank: upgrades[u.id] ?? 0,
       maxRank: u.maxRank,
-      perRankText: u.perRankText,
+      perRankText: effect(u),
       aspect: u.aspect,
     }));
 
   const availableUpgrades = rowNodes.map((u) => ({
     name: u.name,
-    perRankText: u.perRankText,
+    perRankText: effect(u),
     aspect: u.aspect,
     cost: canForgeTalent(upgrades, heroId, u, 0).cost,
   }));
@@ -329,7 +344,7 @@ export function buildAbilityTooltip(
     name: meta.name,
     keyLabel: meta.keyLabel,
     cooldownText: `${cd.toFixed(2).replace(/\.00$/, '')}s CD`,
-    description: meta.description,
+    description,
     aspectColor: def.accentColor,
     disciplineTag: def.disciplineLabel,
     stats: lines,
@@ -367,6 +382,17 @@ export function buildUpgradeTooltip(
     }
   };
 
+  if (node.row==='primary') {
+    const defs=HERO_MAP[heroId].upgrades;
+    const a=secondaryStats(heroId,defs,upgrades), b=secondaryStats(heroId,defs,nextRanks);
+    check('Secondary damage',a.damage,b.damage);
+    check('Secondary cooldown',a.cooldown,b.cooldown,v=>v+'s');
+    check('Secondary range',a.range,b.range,v=>v+' px');
+  }
+  check('Armor',before.flatArmor,after.flatArmor,v=>Math.round(v*100)+'%');
+  check('Structure damage',before.towerDamageMult,after.towerDamageMult,v=>Math.round(v*100)+'%');
+  check('Extra jumps',before.extraJumps,after.extraJumps);
+  check('Shot speed',before.primaryProjectileSpeed,after.primaryProjectileSpeed);
   check('Max Health', before.maxHp, after.maxHp, (v) => `${Math.round(v)} HP`);
   check('Move Speed', before.moveSpeed, after.moveSpeed, (v) => `${Math.round(v)}`);
   check('Jump Force', before.jumpForce, after.jumpForce, (v) => `${Math.round(v)}`);

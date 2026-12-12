@@ -104,6 +104,7 @@ export interface AbilityMeta {
     | 'tracer'
     | 'triangulate'
     | 'thrust'
+    | `alt_${HeroId}`
     | 'grasp'
     | 'censerLight';
 }
@@ -285,6 +286,7 @@ export interface HeroEntity {
   dropThroughTimer: number;
   hoverFuel: number;
   isHovering: boolean;
+  secondaryCd: number;
   primaryCd: number;
   skill1Cd: number;
   skill2Cd: number;
@@ -435,6 +437,7 @@ export interface ProjectileEntity {
   ownerId: string;
   team: Team;
   kind:
+    | 'secondary'
     | 'revolver'
     | 'dynamite'
     | 'sonic'
@@ -610,6 +613,7 @@ export interface HudSnapshot {
     respawnTimer: number;
     inDropPod: boolean;
     recallTimer: number;
+    secondaryCd: number;
     primaryCd: number;
     primaryMaxCd: number;
     skill1Cd: number;
