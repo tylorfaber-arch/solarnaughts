@@ -1,3 +1,4 @@
+import { Crest } from './Heraldry';
 import { roomInviteUrl } from '../platform';
 import { usePadMode } from './usePadMode';
 import { useState } from 'react';
@@ -138,7 +139,7 @@ export function GameHud({
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
       {/* TOP BAR ROW */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="hud-top flex items-start justify-between gap-3">
         {/* Top Left: Online Room Info or K/D/A */}
         <div className="pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#080B14]/94 border border-slate-700/80 text-xs">
           {hud.network.mode === 'online' ? (
@@ -192,7 +193,7 @@ export function GameHud({
         </div>
 
         {/* Top Center: Engraved Cathedral Match Plaque (4-Tower Pips · Core Bar · Wave Tier) */}
-        <div className="relative relic-panel flex items-center gap-4 px-5 py-1.5 rounded-xl border border-amber-500/35">
+        <div className="match-clock relative relic-panel flex items-center gap-4 px-5 py-1.5 rounded-xl border border-amber-500/35">
           <RelicCorners />
 
           {/* Sanctum (Blue) */}
@@ -493,7 +494,7 @@ export function GameHud({
       </div>
 
       {/* BOTTOM HUD ROW */}
-      <div className="flex items-end justify-between gap-3">
+      <div className="hud-bottom flex items-end justify-between gap-3">
         {/* Bottom Left: Active Forged Items Strip + Champion Unit Frame */}
         <div className="pointer-events-auto relative flex flex-col gap-1.5">
           {/* Forged Talents & Ascension Infusions Strip */}
@@ -557,13 +558,13 @@ export function GameHud({
 
           {/* Champion Unit Frame */}
           <div
-            className={`relative relic-panel flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
+            className={`unit-frame relative relic-panel flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
               lowHp ? 'border-rose-500/85' : 'border-amber-500/30'
             }`}
           >
-            <RelicCorners color={lowHp ? '#F43F5E' : '#D9A441'} />
+            <RelicCorners color={lowHp ? '#F43F5E' : 'var(--enamel)'} />
 
-            <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-amber-500/50 shrink-0 bg-[#070910]">
+            <div className="unit-portrait relative w-12 h-12 overflow-hidden border border-amber-500/50 shrink-0 bg-[#070910]">
               <img
                 src={heroDef.portrait}
                 alt={heroDef.name}
@@ -579,8 +580,8 @@ export function GameHud({
             <div className="flex flex-col gap-1.5 min-w-[208px]">
               <div>
                 <div className="flex items-baseline justify-between text-xs mb-0.5">
-                  <span className="font-display font-bold text-white truncate max-w-[118px]">
-                    {heroDef.name}
+                  <span className="unit-name font-display font-bold truncate">
+                    {heroDef.name.split(' ').at(-1)}
                   </span>
                   <span
                     className={`font-mono-num text-[11px] font-semibold ${
@@ -591,7 +592,7 @@ export function GameHud({
                     {hud.player.shield > 0 ? ` (+${hud.player.shield})` : ' HP'}
                   </span>
                 </div>
-                <div className="relative w-full h-2.5 rounded bg-slate-900 overflow-hidden border border-slate-700">
+                <div className="life-meter relative w-full h-3 bg-slate-900 overflow-hidden border border-slate-700">
                   <div
                     className={`h-full transition-[width] duration-75 ${
                       lowHp ? 'bg-rose-500' : 'bg-emerald-500'
@@ -706,8 +707,9 @@ export function GameHud({
         </div>
 
         {/* Bottom Center: Sculpted 3-Slot Ability Dock */}
-        <div className="pointer-events-auto relative relic-panel flex items-center gap-2.5 px-3 py-2 rounded-xl border border-amber-500/35">
-          <RelicCorners />
+        <div className="spell-dock pointer-events-auto relative relic-panel flex items-center gap-2.5 px-3 py-2 border">
+          <Crest id={heroDef.id} />
+          <RelicCorners color="var(--enamel)" />
           {abilities.map((ab) => {
             const onCd = ab.cd > 0;
             const readySoon = ab.slot !== 'primary' && onCd && ab.cd <= 0.14;
@@ -722,7 +724,8 @@ export function GameHud({
                 key={ab.meta.name}
                 onMouseEnter={() => setHoveredAbility(ab.slot)}
                 onMouseLeave={() => setHoveredAbility((prev) => (prev === ab.slot ? null : prev))}
-                className={`relative w-15 h-15 rounded-lg border transition-all duration-150 flex flex-col items-center justify-center overflow-hidden cursor-help ${
+                data-cooling={onCd}
+                className={`ability-slot relative w-15 h-15 border transition-all duration-150 flex flex-col items-center justify-center overflow-hidden cursor-help ${
                   isHovered
                     ? 'border-amber-400 bg-[#18223A] scale-[1.04]'
                     : onCd
@@ -734,7 +737,7 @@ export function GameHud({
                   <div className="absolute inset-x-0 bottom-0 h-[3px] bg-slate-950">
                     <div className="h-full" style={{
                       width: `${100 - cdPct}%`,
-                      backgroundColor: readySoon ? '#fff' : heroDef.accentColor,
+                      backgroundColor: readySoon ? '#fff' : 'var(--enamel)',
                     }} />
                   </div>
                 )}
@@ -746,12 +749,12 @@ export function GameHud({
                 )}
                 <div
                   className="relative z-10"
-                  style={{ color: readySoon ? '#fff' : onCd ? '#64748B' : heroDef.accentColor }}
+                  style={{ color: readySoon ? '#fff' : onCd ? '#8591a0' : 'var(--enamel)' }}
                 >
-                  <AbilitySvgIcon icon={ab.meta.icon} className="w-5 h-5" />
+                  <AbilitySvgIcon icon={ab.meta.icon} className="w-6 h-6" />
                 </div>
                 <span
-                  className={`relative z-10 text-[10px] font-mono-num font-semibold mt-0.5 ${
+                  className={`relative z-10 text-[11px] font-mono-num font-semibold mt-0.5 ${
                     onCd ? 'text-amber-300' : 'text-slate-200'
                   }`}
                 >
@@ -824,7 +827,7 @@ export function GameHud({
         </div>
 
         {/* Bottom Right: Tactical Cathedral Minimap with Live Camera Viewport */}
-        <div className="hidden sm:flex relative relic-panel flex-col p-2 rounded-xl border border-amber-500/30">
+        <div className="tactical-map hidden sm:flex relative relic-panel flex-col p-2 rounded-xl border border-amber-500/30">
           <RelicCorners />
           <div className="relative w-[240px] h-[78px] rounded bg-[#070910] border border-slate-800 overflow-hidden">
             {/* Subtle Faction & Crypt Zone Wash */}

@@ -71,7 +71,7 @@ export function SolarnautsLogo({ className = '' }: { className?: string }) {
         strokeWidth="8"
         strokeLinejoin="round"
         style={{
-          fontFamily: "'Cinzel', Georgia, serif",
+          fontFamily: "'Cinzel Variable', Georgia, serif",
           fontWeight: 800,
           fontSize: '42px',
           letterSpacing: '0.04em',
@@ -84,7 +84,7 @@ export function SolarnautsLogo({ className = '' }: { className?: string }) {
         y="47"
         fill="url(#solarWordGrad)"
         style={{
-          fontFamily: "'Cinzel', Georgia, serif",
+          fontFamily: "'Cinzel Variable', Georgia, serif",
           fontWeight: 800,
           fontSize: '42px',
           letterSpacing: '0.04em',
@@ -100,13 +100,13 @@ export function SolarnautsLogo({ className = '' }: { className?: string }) {
         y="69"
         fill="#CBD5E1"
         style={{
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
+          fontFamily: "'Plus Jakarta Sans Variable', sans-serif",
           fontWeight: 500,
           fontSize: '11.5px',
-          letterSpacing: '0.08em',
+          letterSpacing: '0.24em',
         }}
       >
-        Sacred · Primordial · Xeno-Tech Arena
+        Battle for the Cathedral
       </text>
 
       <defs>

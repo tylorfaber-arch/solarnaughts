@@ -1,3 +1,4 @@
+import { heroTheme } from './components/Heraldry';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameHud } from './components/GameHud';
 import { EndMatchModal, PauseModal, ScoreboardOverlay } from './components/MatchOverlays';
@@ -327,7 +328,7 @@ export default function App() {
   const showEndModal = Boolean(isFinished && (!hud?.endCinematic || hud.endCinematic.completed));
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#0A101D]">
+    <div style={heroTheme(hud?.player.heroId ?? launchConfig.heroId)} className="citadel match relative w-screen h-screen overflow-hidden bg-[#0A101D]">
       {/* Isolated 60fps Game Canvas */}
       <canvas
         ref={canvasRef}

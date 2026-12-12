@@ -1,3 +1,4 @@
+import { Crest } from './Heraldry';
 import { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import {
@@ -169,7 +170,8 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                 if (check.allowed) onBuyUpgrade(inf.id);
               }}
               aria-disabled={!check.allowed}
-              className={`text-left p-3 rounded-xl border transition-all flex flex-col justify-between gap-2 ${
+              data-owned={(hud.player.upgrades[inf.id] ?? 0) > 0}
+              className={`talent text-left p-3 border transition-all flex flex-col justify-between gap-2 ${
                 locked
                   ? 'border-slate-800/70 bg-[#070A12] opacity-50 cursor-not-allowed'
                   : check.allowed
@@ -186,7 +188,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                     <UpgradeSvgIcon icon={inf.icon} className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="font-display text-xs font-bold text-white leading-tight truncate">
+                    <div className="font-display text-xs font-bold text-white leading-tight">
                       {inf.name}
                     </div>
                     <div className="text-[10px] font-semibold" style={{ color: asp.color }}>
@@ -238,13 +240,13 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
       onClick={onClose}
     >
       <div
-        className="relative relic-panel w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-2xl border border-amber-500/35 shadow-2xl flex flex-col"
+        className="forge relative relic-panel w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-2xl border border-amber-500/35 shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
         onScroll={() => setHoverTarget(null)}
       >
         <RelicCorners />
         {/* Obsidian & Gold Header */}
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-800/90 bg-gradient-to-r from-[#0E1322] via-[#0B101D] to-[#0D1626]">
+        <div className="forge-heading flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-800/90 bg-gradient-to-r from-[#0E1322] via-[#0B101D] to-[#0D1626]">
           <div className="flex items-center gap-3.5">
             <img
               src={heroDef.portrait}
@@ -273,7 +275,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                   </>
                 ) : (
                   <>
-                    Choose <strong className="text-amber-300">1 high-impact Specialization per row</strong> — every pick activates its ★ Capstone immediately · Next Forge:{' '}
+                    Choose <strong className="text-amber-300">one talent per row</strong> to unlock Overclock · Next talent{' '}
                     <span className="font-mono-num text-amber-300 font-semibold">{nextForgeCost} Relic</span> · Press{' '}
                     <span className="font-mono-num text-slate-200">B</span> to close
                   </>
@@ -303,10 +305,11 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
         {/* Body: Live Stats Sidebar + 4-Row Talent Lattice */}
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Left Rail */}
-          <div className="lg:col-span-3 p-5 border-b lg:border-b-0 lg:border-r border-slate-800 bg-[#080B14] flex flex-col justify-between gap-4">
+          <div className="forge-rail lg:col-span-3 p-5 border-b lg:border-b-0 lg:border-r border-slate-800 bg-[#080B14] flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
-              <div className="text-xs font-semibold text-amber-300/90 tracking-wide">
-                Live Combat Parameters
+              <Crest id={heroDef.id} />
+              <div className="inscription">
+                Combat stats
               </div>
               <div className="flex flex-col divide-y divide-slate-800/80 text-xs">
                 <div className="py-2 flex justify-between">
@@ -446,7 +449,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                       {abilityIcon && (
                         <span
                           className="w-6 h-6 rounded-md flex items-center justify-center border border-slate-700 bg-[#121A2C] group-hover:border-amber-400 transition-colors"
-                          style={{ color: heroDef.accentColor }}
+                          style={{ color: 'var(--enamel)' }}
                         >
                           <AbilitySvgIcon icon={abilityIcon} className="w-3.5 h-3.5" />
                         </span>
@@ -517,7 +520,8 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                               )
                             }
                             aria-disabled={!canForge}
-                            className={`text-left p-3 rounded-xl border transition-all flex flex-col justify-between gap-2 ${
+                            data-owned={owned}
+                            className={`talent text-left p-3 border transition-all flex flex-col justify-between gap-2 ${
                               owned
                                 ? `${asp.border} ${asp.bgActive} shadow-md shadow-amber-500/10 cursor-help`
                                 : rowLocked
@@ -536,7 +540,7 @@ export function SkillTreeModal({ hud, onBuyUpgrade, onClose }: SkillTreeModalPro
                                   <UpgradeSvgIcon icon={node.icon} className="w-4 h-4" />
                                 </span>
                                 <div className="min-w-0">
-                                  <div className="font-display text-xs font-bold text-white leading-tight truncate">
+                                  <div className="font-display text-xs font-bold text-white leading-tight">
                                     {node.name}
                                   </div>
                                   <div className="text-[10px] font-semibold flex items-center gap-1 truncate">

@@ -1,3 +1,4 @@
+import { Crest } from './Heraldry';
 import { roomInviteUrl } from '../platform';
 import { usePadMode } from './usePadMode';
 import { useState } from 'react';
@@ -99,8 +100,9 @@ export function ScoreboardOverlay({ hud }: { hud: HudSnapshot }) {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-[#04060D]/72 p-4">
-      <div className="relative relic-panel w-full max-w-[800px] rounded-2xl border border-amber-500/35 p-5 flex flex-col gap-4">
-        <RelicCorners />
+      <div className="relative relic-panel w-full max-w-[800px] max-h-[94vh] overflow-y-auto rounded-2xl border border-amber-500/35 p-5 flex flex-col gap-4">
+        <RelicCorners color="var(--enamel)" />
+        <Crest id={hud.player.heroId} />
         <div className="flex items-baseline justify-between border-b border-slate-800 pb-3">
           <h2 className="font-display text-lg font-extrabold text-white">Cathedral Scoreboard</h2>
           <span className="text-xs font-mono-num text-slate-400">
@@ -180,7 +182,8 @@ export function PauseModal({
           pickerOpen ? 'max-w-[760px]' : 'max-w-[460px]'
         } max-h-[90vh] overflow-y-auto rounded-2xl border border-amber-500/35 p-6 flex flex-col gap-4 transition-all`}
       >
-        <RelicCorners />
+        <RelicCorners color="var(--enamel)" />
+        <Crest id={hud.player.heroId} />
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-extrabold text-white">
@@ -189,7 +192,7 @@ export function PauseModal({
             <p className="text-xs text-slate-400 mt-1">
               {hud.network.mode === 'online'
                 ? `Live match in Room ${hud.network.roomId} continues in real time.`
-                : 'Simulation paused. Resume anytime with Esc.'}
+                : 'The diamonds above you light up when each skill is ready.'}
             </p>
           </div>
           {pickerOpen && (
@@ -412,6 +415,7 @@ export function EndMatchModal({
       >
         <RelicCorners color={victory ? '#FBBF24' : '#F43F5E'} />
 
+        <Crest id={hud.player.heroId} />
         {/* Decisive Match Outcome Header */}
         <div className="text-center pb-2 border-b border-slate-800/90">
           <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">

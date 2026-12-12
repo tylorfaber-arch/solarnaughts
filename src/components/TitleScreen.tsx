@@ -1,3 +1,4 @@
+import { Crest, heroTheme } from './Heraldry';
 import { roomInviteUrl } from '../platform';
 import { usePadMode } from './usePadMode';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,6 +11,21 @@ import type { Difficulty, HeroId, Team } from '../game/types';
 import { gameVoices, type ActiveVoiceSubtitle } from '../game/voices';
 import { AbilitySvgIcon, RelicCorners, SolarnautsLogo } from './AbilityIcon';
 import { AbilityTooltipCard } from './TooltipCard';
+
+const practiceTips: Record<HeroId, string> = {
+  marrow: 'Hook an enemy through a platform, then light Blight Furnace while they’re close.',
+  seraph: 'Aim Judgment Spear into a clustered wave. Save Aegis Descent for the counterattack.',
+  korak:
+    'Plant your totem where both allies can reach it. Build three skulls, then cast again to launch them.',
+  vorg: 'Dash through the enemy, then use Soul Maelstrom to stay on them as they retreat.',
+  bastion: 'Start Divine Reckoning before you reach the crowd. The shockwave takes time to charge.',
+  vexia: 'Bounce a cluster into a crowded lane and send the ram through the survivors.',
+  xylar: 'Use your gravity field to draw enemies together. Cloak to close the distance before striking.',
+  caldris:
+    'Aim Orbital Smite ahead of a moving opponent. Your guard can keep the lane occupied while it lands.',
+  vespra: 'Watch the green stack count over your target. Detonate five stacks of Venom for a strong burst.',
+  vale: 'Blink away from an attacker, then use the extra attack speed to fire back while they chase.',
+};
 
 interface TitleScreenProps {
   selectedHero: HeroId;
@@ -71,7 +87,12 @@ export function TitleScreen({
   const inviteRoomParam = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const rawRoom = params.get('room');
-    const cleanRoom = rawRoom ? rawRoom.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) : '';
+    const cleanRoom = rawRoom
+      ? rawRoom
+          .toUpperCase()
+          .replace(/[^A-Z0-9-]/g, '')
+          .slice(0, 12)
+      : '';
     return cleanRoom.length >= 2 ? cleanRoom : '';
   }, []);
 
@@ -133,9 +154,7 @@ export function TitleScreen({
   const visibleHeroes =
     purityFilter === 'all' ? HERO_LIST : HERO_LIST.filter((h) => h.purity === purityFilter);
 
-  const matchingRoom = rooms.find(
-    (r) => r.roomId === (roomCode.trim().toUpperCase() || 'SANCTUM-1')
-  );
+  const matchingRoom = rooms.find((r) => r.roomId === (roomCode.trim().toUpperCase() || 'SANCTUM-1'));
   const takenInRoom = new Set<HeroId>(matchingRoom?.takenHeroes ?? []);
 
   useEffect(() => {
@@ -174,7 +193,7 @@ export function TitleScreen({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
       if (e.key === 'Enter') {
         e.preventDefault();
         handleLaunch();
@@ -185,7 +204,7 @@ export function TitleScreen({
   });
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#070910] text-slate-100 flex flex-col justify-between">
+    <div className="citadel lobby" style={heroTheme(activeHero.id)}>
       {/* Full-Bleed Medieval-Alien Cathedral Key Art Backdrop */}
       {!imgErrors.keyart ? (
         <img
@@ -199,22 +218,12 @@ export function TitleScreen({
         <div className="absolute inset-0 bg-gradient-to-br from-[#070910] via-[#121628] to-[#23182A]" />
       )}
 
-      {/* Measured Contrast Scrims */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#070910] via-[#070910]/90 to-[#070910]/45" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#070910] via-transparent to-[#070910]/55" />
-
-      {/* Main Selection Layout */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center px-6 lg:px-12 py-4 max-w-[1440px] w-full mx-auto overflow-y-auto">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <SolarnautsLogo className="w-[310px] sm:w-[375px] h-auto" />
-          <div className="flex items-center gap-4 pb-1">
-            <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400">
-              <span>2-Tier Reliquary Towers</span>
-              <span aria-hidden="true">·</span>
-              <span>4 High-Impact Specializations</span>
-              <span aria-hidden="true">·</span>
-              <span>10–15 Min Matches</span>
-            </div>
+      <div className="lobby-shade" />
+      <main className="hall">
+        <header className="masthead">
+          <SolarnautsLogo className="wordmark" />
+          <div className="masthead-rule" />
+          <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -223,7 +232,9 @@ export function TitleScreen({
                 title={musicMuted ? 'Soundtrack: Off' : 'Soundtrack: On'}
                 className="relative w-8 h-8 rounded-lg bg-[#090D18]/95 border border-slate-700/80 hover:border-amber-400/60 flex items-center justify-center text-slate-200 cursor-pointer transition-colors"
               >
-                <Music className={`w-3.5 h-3.5 ${musicMuted || muted ? 'text-slate-500' : 'text-amber-300'}`} />
+                <Music
+                  className={`w-3.5 h-3.5 ${musicMuted || muted ? 'text-slate-500' : 'text-amber-300'}`}
+                />
                 {(musicMuted || muted) && (
                   <span className="pointer-events-none absolute w-4 h-0.5 bg-rose-400 rotate-45 rounded" />
                 )}
@@ -256,279 +267,189 @@ export function TitleScreen({
               </button>
             </div>
           </div>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left Column (8 cols): 8-Champion Roster + Spotlight Dossier */}
-          <div className="lg:col-span-8 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-2.5">
-                <h2 className="font-display text-lg font-bold text-white">Choose Your Champion</h2>
-                <span className="text-xs text-slate-400">
-                  10 Unique Heroes · No Duplicates in 3v3
-                </span>
-              </div>
-
-              {/* Interactive Purist / Hybrid Filter */}
-              <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#090D18] border border-slate-800 text-xs">
-                {(
-                  [
-                    { key: 'all', label: 'All (10)' },
-                    { key: 'purist', label: 'Purists (4)' },
-                    { key: 'hybrid', label: 'Hybrids (6)' },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setPurityFilter(tab.key)}
-                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                      purityFilter === tab.key
-                        ? 'bg-[#192338] text-amber-300'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 5x2 Portrait Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {visibleHeroes.map((hero) => {
-                const isSelected = hero.id === selectedHero;
-                const isTaken = mode === 'online' && takenInRoom.has(hero.id);
-                return (
-                  <button
-                    key={hero.id}
-                    type="button"
-                    onClick={() => handlePickHero(hero.id)}
-                    className={`group relative text-left rounded-xl overflow-hidden border transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
-                      isSelected
-                        ? 'border-amber-400/90 bg-[#141B2D] scale-[1.015] shadow-lg shadow-amber-500/15'
-                        : 'border-slate-800/90 bg-[#0B101D]/92 hover:border-slate-600'
-                    }`}
-                  >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#080B14]">
-                      {!imgErrors[hero.id] ? (
-                        <img
-                          src={hero.portrait}
-                          alt={hero.name}
-                          referrerPolicy="no-referrer"
-                          onError={() => setImgErrors((prev) => ({ ...prev, [hero.id]: true }))}
-                          className={`w-full h-full object-cover object-top transition-transform duration-200 group-hover:scale-105 ${
-                            isTaken ? 'opacity-45 grayscale' : ''
-                          }`}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center font-display text-xl font-extrabold text-amber-400">
-                          {hero.name.slice(0, 2)}
-                        </div>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-[#080B14] to-transparent" />
-                      {isTaken && (
-                        <div className="absolute inset-x-0 top-0 py-0.5 text-center bg-rose-950/90 border-b border-rose-500/50 text-[10px] font-semibold text-rose-200">
-                          In Match
-                        </div>
-                      )}
-                      <div
-                        className="absolute bottom-0 inset-x-0 h-[3px]"
-                        style={{ backgroundColor: isSelected ? hero.accentColor : 'transparent' }}
-                      />
-                    </div>
-                    <div className="px-2.5 py-1.5">
-                      <div className="flex items-baseline justify-between gap-1">
-                        <span className="font-display text-xs font-bold text-white truncate">
-                          {hero.name}
-                        </span>
-                        <span
-                          className={`text-[10px] font-semibold shrink-0 ${
-                            hero.purity === 'purist' ? 'text-amber-300' : 'text-sky-300'
-                          }`}
-                        >
-                          {hero.purity === 'purist' ? 'Purist' : 'Hybrid'}
-                        </span>
-                      </div>
-                      <div className="text-[10.5px] text-slate-400 truncate">{hero.role}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Selected Champion Spotlight Dossier */}
-            <div className="relative relic-panel rounded-xl border border-amber-500/25 p-4">
-              <RelicCorners color={activeHero.accentColor} />
-
-              <div className="flex flex-col sm:flex-row gap-4 pb-3 border-b border-slate-800/90">
-                {/* Large Framed Relic Portrait */}
-                <div
-                  className="relative w-20 h-24 sm:w-24 sm:h-24 rounded-lg overflow-hidden border shrink-0 bg-[#080B14]"
-                  style={{ borderColor: `${activeHero.accentColor}88` }}
-                >
-                  {!imgErrors[activeHero.id] ? (
-                    <img
-                      src={activeHero.portrait}
-                      alt={activeHero.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center font-display text-2xl font-extrabold text-amber-400">
-                      {activeHero.name.slice(0, 2)}
-                    </div>
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#080B14] to-transparent" />
-                </div>
-
-                {/* Champion Lore, Discipline, Stats & Playstyle Paths */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-2.5 flex-wrap">
-                      <h3 className="font-display text-xl font-extrabold text-white">
-                        {activeHero.name}
-                      </h3>
-                      <span
-                        className="text-xs font-semibold"
-                        style={{ color: activeHero.purity === 'purist' ? '#FBBF24' : '#38BDF8' }}
-                      >
-                        {activeHero.disciplineLabel}
-                      </span>
-                    </div>
-
-                    <div className="text-xs text-slate-300 flex items-center gap-2 font-mono-num">
-                      <span style={{ color: activeHero.accentColor }}>
-                        {activeHero.mobilityLabel}
-                      </span>
-                      <span className="text-slate-600" aria-hidden="true">·</span>
-                      <span>{activeHero.baseHp} HP</span>
-                      <span className="text-slate-600" aria-hidden="true">·</span>
-                      <span>{activeHero.baseSpeed} Spd</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-300/90 leading-relaxed">
-                    {activeHero.craftSummary}
-                  </p>
-
-                  {/* Signature Talent Build Paths + Champion Voice Audition */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-semibold text-amber-300/90">Build Paths:</span>
-                      {signaturePaths.map((pathName, i) => (
-                        <span key={pathName} className="inline-flex items-center gap-2">
-                          {i > 0 && <span className="text-slate-600" aria-hidden="true">·</span>}
-                          <span className="text-slate-200">{pathName}</span>
-                        </span>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handlePreviewVoice}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#101829] hover:bg-[#192640] border border-amber-500/35 hover:border-amber-400/70 text-[11px] font-semibold text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <Volume2 className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Voice Line</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3 Interactive Ability Cards (Hover for live stat tooltips) */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
-                {(
-                  [
-                    { slot: 'primary' as const, ab: activeHero.primary },
-                    { slot: 'skill1' as const, ab: activeHero.skill1 },
-                    { slot: 'skill2' as const, ab: activeHero.skill2 },
-                  ] as const
-                ).map(({ slot, ab }) => (
-                  <div
-                    key={ab.name}
-                    onMouseEnter={(e) =>
-                      setHoveredAbility({ slot, rect: e.currentTarget.getBoundingClientRect() })
-                    }
-                    onMouseLeave={() =>
-                      setHoveredAbility((prev) => (prev?.slot === slot ? null : prev))
-                    }
-                    className="flex flex-col gap-1 p-2 -m-2 rounded-lg hover:bg-slate-800/45 transition-colors cursor-help"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-7 h-7 rounded-md flex items-center justify-center shrink-0 border border-slate-700/90 bg-[#0D1424]"
-                        style={{ color: activeHero.accentColor }}
-                      >
-                        <AbilitySvgIcon icon={ab.icon} className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{ab.name}</div>
-                        <div className="text-[11px] font-mono-num text-slate-400">
-                          {ab.keyLabel} · {ab.cooldown}s
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-xs text-slate-300/90 leading-snug">{ab.description}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Active Voice Line Subtitle / Status Strip */}
-              {(activeSubtitle || voiceError) && (
-                <div
-                  className="mt-3 pt-2.5 border-t border-slate-800/85 flex items-center justify-between gap-3 text-xs"
-                  aria-live="polite"
-                >
-                  {activeSubtitle ? (
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="font-display font-bold shrink-0"
-                        style={{ color: activeSubtitle.accentColor }}
-                      >
-                        {activeSubtitle.speakerName}:
-                      </span>
-                      <span className="text-slate-200 italic truncate">
-                        &ldquo;{activeSubtitle.text}&rdquo;
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-rose-300/90 truncate">{voiceError}</span>
-                  )}
-                  {activeSubtitle?.loading && (
-                    <span className="text-[11px] text-amber-300/80 shrink-0 font-mono-num">
-                      Voicing...
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column (4 cols): Match Launch Panel */}
-          <div className="relative relic-panel lg:col-span-4 flex flex-col justify-between rounded-xl border border-amber-500/25 p-5 gap-4">
-            <RelicCorners />
-
-            <div className="flex flex-col gap-3.5">
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#070910] border border-slate-800">
+        <section aria-label="Roster">
+          <div className="roster-heading">
+            <h2 className="font-display">Choose your champion</h2>
+            {/* Interactive Purist / Hybrid Filter */}
+            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#090D18] border border-slate-800 text-xs">
+              {(
+                [
+                  { key: 'all', label: 'All' },
+                  { key: 'purist', label: 'Purists' },
+                  { key: 'hybrid', label: 'Hybrids' },
+                ] as const
+              ).map((tab) => (
                 <button
+                  key={tab.key}
                   type="button"
-                  onClick={() => onSelectMode('online')}
-                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    mode === 'online'
+                  aria-pressed={purityFilter === tab.key}
+                  onClick={() => setPurityFilter(tab.key)}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    purityFilter === tab.key
                       ? 'bg-[#192338] text-amber-300'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Online Arena (3v3)
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="portraits">
+            {visibleHeroes.map((hero) => {
+              const isSelected = hero.id === selectedHero;
+              const isTaken = mode === 'online' && takenInRoom.has(hero.id);
+              return (
+                <button
+                  key={hero.id}
+                  type="button"
+                  onClick={() => handlePickHero(hero.id)}
+                  aria-label={hero.name}
+                  aria-pressed={isSelected}
+                  title={hero.name + ' · ' + hero.role}
+                  className="champion-tile"
+                >
+                  {!imgErrors[hero.id] ? (
+                    <img
+                      src={hero.portrait}
+                      alt={hero.name}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgErrors((prev) => ({ ...prev, [hero.id]: true }))}
+                      className={isTaken ? 'grayscale opacity-45' : ''}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 -z-10 flex items-center justify-center font-display text-xl font-extrabold text-amber-400">
+                      {hero.name.slice(0, 2)}
+                    </div>
+                  )}
+                  <span>{isTaken ? 'In match' : hero.name.split(' ').at(-1)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="selection">
+          <article className="dossier relic-panel" aria-label="Selected champion">
+            <div className="portrait-stage">
+              {!imgErrors[activeHero.id] && (
+                <img key={activeHero.id} src={activeHero.portrait} alt={activeHero.name} />
+              )}
+              <div className="portrait-caption">
+                <Crest id={activeHero.id} />
+                <h1 className="font-display">{activeHero.name}</h1>
+                <p>{activeHero.role}</p>
+              </div>
+            </div>
+            <div className="champion-info">
+              <div className="flex justify-between items-center gap-2">
+                <h3 className="inscription">{activeHero.disciplineLabel}</h3>
+                <button
+                  type="button"
+                  className="voice-sample"
+                  onClick={handlePreviewVoice}
+                  aria-label="Play champion voice line"
+                  title="Play voice line"
+                >
+                  <Volume2 size={16} />
+                </button>
+              </div>
+              <p className="lore">{activeHero.craftSummary}</p>
+              <div className="attributes">
+                <span>
+                  <b>{activeHero.baseHp}</b> HP
+                </span>
+                <span>
+                  <b>{activeHero.baseSpeed}</b> Speed
+                </span>
+                <span>{activeHero.mobilityLabel}</span>
+              </div>
+              <div className="spellbook">
+                {(['primary', 'skill1', 'skill2'] as const).map((slot, index) => {
+                  const ab = activeHero[slot];
+                  return (
+                    <div
+                      key={slot}
+                      className="spell"
+                      tabIndex={0}
+                      onFocus={(e) =>
+                        setHoveredAbility({ slot, rect: e.currentTarget.getBoundingClientRect() })
+                      }
+                      onMouseEnter={(e) =>
+                        setHoveredAbility({ slot, rect: e.currentTarget.getBoundingClientRect() })
+                      }
+                      onBlur={() => setHoveredAbility(null)}
+                      onMouseLeave={() => setHoveredAbility(null)}
+                    >
+                      <span className="spell-icon">
+                        <AbilitySvgIcon icon={ab.icon} className="w-6 h-6" />
+                      </span>
+                      <div>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-1">
+                          <h4>{ab.name}</h4>
+                          <small>
+                            {padMode ? ['RT', 'LB', 'RB'][index] : ab.keyLabel} · {ab.cooldown}s
+                          </small>
+                        </div>
+                        <p>{ab.description}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="builds">
+                <b>Builds</b> {signaturePaths.join('  ·  ')}
+              </p>
+            </div>
+            {/* Active Voice Line Subtitle / Status Strip */}
+            {(activeSubtitle || voiceError) && (
+              <div className="audition flex items-center justify-between gap-3 text-xs" aria-live="polite">
+                {activeSubtitle ? (
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="font-display font-bold shrink-0"
+                      style={{ color: activeSubtitle.accentColor }}
+                    >
+                      {activeSubtitle.speakerName}:
+                    </span>
+                    <span className="text-slate-200 italic truncate">
+                      &ldquo;{activeSubtitle.text}&rdquo;
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-rose-300/90 truncate">{voiceError}</span>
+                )}
+                {activeSubtitle?.loading && (
+                  <span className="text-[11px] text-amber-300/80 shrink-0 font-mono-num">Voicing...</span>
+                )}
+              </div>
+            )}
+          </article>
+
+          <aside className="launch relic-panel">
+            <RelicCorners />
+            <div className="launch-settings">
+              <h2 className="font-display">The Arena</h2>
+              <div className="modes grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#070910] border border-slate-800">
+                <button
+                  type="button"
+                  aria-pressed={mode === 'online'}
+                  onClick={() => onSelectMode('online')}
+                  className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    mode === 'online' ? 'bg-[#192338] text-amber-300' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Online 3v3
                 </button>
                 <button
                   type="button"
+                  aria-pressed={mode === 'solo'}
                   onClick={() => onSelectMode('solo')}
                   className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    mode === 'solo'
-                      ? 'bg-[#192338] text-amber-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                    mode === 'solo' ? 'bg-[#192338] text-amber-300' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   Solo vs Bots
@@ -536,8 +457,7 @@ export function TitleScreen({
               </div>
 
               <p className="text-xs text-slate-400 leading-relaxed">
-                Two sets of Reliquary Towers per lane defend each Ancient Core. Escalating 6-tier
-                creep waves drive every match to a decisive finish.
+                Push either lane with your wave. Break through both towers, then destroy the enemy Core.
               </p>
 
               {lobbyNotice && (
@@ -551,8 +471,8 @@ export function TitleScreen({
                   {inviteRoomParam && !lobbyNotice && (
                     <div className="px-3 py-2 rounded-lg bg-emerald-950/35 border border-emerald-500/45 text-xs text-emerald-200">
                       Invite active for Room{' '}
-                      <strong className="font-mono-num text-amber-300">{inviteRoomParam}</strong>{' '}
-                      — choose your Champion and click Enter.
+                      <strong className="font-mono-num text-amber-300">{inviteRoomParam}</strong> — choose
+                      your Champion and click Enter.
                     </div>
                   )}
 
@@ -589,18 +509,18 @@ export function TitleScreen({
                     {copiedInvite ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-300">Invite Link Copied — Send to Friend</span>
+                        <span className="text-emerald-300">Invite link copied</span>
                       </>
                     ) : (
                       <>
                         <Link2 className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Copy Friend Invite Link ({roomCode.trim() || 'SANCTUM-1'})</span>
+                        <span>Copy invite link</span>
                       </>
                     )}
                   </button>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-slate-400">Faction Side</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-400">Faction</span>
                     <div className="flex items-center gap-1 p-1 rounded-lg bg-[#070910] border border-slate-800">
                       {(['auto', 'blue', 'red'] as const).map((t) => (
                         <button
@@ -627,17 +547,13 @@ export function TitleScreen({
                   <div className="border-t border-slate-800 pt-3">
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs font-medium text-slate-400">Live Rooms</span>
-                      <span className="text-[11px] font-mono-num text-slate-500">
-                        {rooms.length} active
-                      </span>
+                      <span className="text-[11px] font-mono-num text-slate-500">{rooms.length} active</span>
                     </div>
                     {rooms.length === 0 ? (
                       <div className="text-xs text-slate-500 py-1.5">
-                        Click Enter to open{' '}
-                        <span className="font-mono-num text-slate-300">
-                          {roomCode || 'SANCTUM-1'}
-                        </span>{' '}
-                        (bots fill empty seats).
+                        Enter to open{' '}
+                        <span className="font-mono-num text-slate-300">{roomCode || 'SANCTUM-1'}</span> · Bots
+                        fill empty seats.
                       </div>
                     ) : (
                       <div className="flex flex-col gap-1.5 max-h-24 overflow-y-auto">
@@ -651,9 +567,7 @@ export function TitleScreen({
                             }}
                             className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#070910] border border-slate-800 hover:border-amber-400/60 text-xs transition-colors cursor-pointer"
                           >
-                            <span className="font-mono-num font-bold text-amber-300">
-                              {r.roomId}
-                            </span>
+                            <span className="font-mono-num font-bold text-amber-300">{r.roomId}</span>
                             <span className="text-slate-400 font-mono-num">
                               {r.humans}/{r.maxHumans} · {Math.floor(r.matchTime / 60)}:
                               {String(r.matchTime % 60).padStart(2, '0')}
@@ -673,6 +587,7 @@ export function TitleScreen({
                       <button
                         key={d}
                         type="button"
+                        aria-pressed={difficulty === d}
                         onClick={() => onSelectDifficulty(d)}
                         className={`py-2 px-2 rounded-md text-xs font-semibold capitalize transition-colors cursor-pointer ${
                           difficulty === d
@@ -688,22 +603,27 @@ export function TitleScreen({
               )}
             </div>
 
+            {mode === 'solo' && (
+              <div className="practice-tip">
+                <h3 className="inscription">Practice with {activeHero.name.split(' ').at(-1)}</h3>
+                <p>{practiceTips[activeHero.id]}</p>
+              </div>
+            )}
             <button
               type="button"
               data-pad-default
               onClick={() => handleLaunch()}
-              className="w-full py-3.5 px-6 rounded-xl font-display text-base font-extrabold tracking-wider text-[#070910] bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer shadow-lg shadow-amber-500/20 whitespace-nowrap"
+              className="enter-arena font-display"
             >
               {mode === 'online' ? `Enter ${roomCode || 'SANCTUM-1'}` : 'Start Match'}
             </button>
-          </div>
+          </aside>
         </div>
-      </div>
+      </main>
 
-      {/* Single Flat PC Control Bar */}
       <footer className="relative z-10 px-8 py-2.5 border-t border-amber-500/15 bg-[#070910]/92">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-{padMode ? (
+          {padMode ? (
             <>
               <span>
                 <strong className="text-slate-200">L-Stick</strong> Move ·{' '}
@@ -721,18 +641,18 @@ export function TitleScreen({
             </>
           ) : (
             <>
-                    <span>
-            <strong className="text-slate-200">A/D</strong> Move ·{' '}
-            <strong className="text-slate-200">W/Space</strong> Jump/Hover ·{' '}
-            <strong className="text-slate-200">S</strong> Drop / Fast-fall ·{' '}
-            <strong className="text-slate-200">LMB</strong> Primary ·{' '}
-            <strong className="text-slate-200">Q/RMB</strong> Skill 1 ·{' '}
-            <strong className="text-slate-200">E/Shift</strong> Skill 2 ·{' '}
-            <strong className="text-slate-200">B</strong> Talent Forge ·{' '}
-            <strong className="text-slate-200">R</strong> Recall ·{' '}
-            <strong className="text-slate-200">Tab</strong> Stats
-          </span>
-          <span className="text-slate-500">Press Enter to Join</span>
+              <span>
+                <strong className="text-slate-200">A/D</strong> Move ·{' '}
+                <strong className="text-slate-200">W/Space</strong> Jump/Hover ·{' '}
+                <strong className="text-slate-200">S</strong> Drop / Fast-fall ·{' '}
+                <strong className="text-slate-200">LMB</strong> Primary ·{' '}
+                <strong className="text-slate-200">Q/RMB</strong> Skill 1 ·{' '}
+                <strong className="text-slate-200">E/Shift</strong> Skill 2 ·{' '}
+                <strong className="text-slate-200">B</strong> Talent Forge ·{' '}
+                <strong className="text-slate-200">R</strong> Recall ·{' '}
+                <strong className="text-slate-200">Tab</strong> Stats
+              </span>
+              <span className="text-slate-500">Press Enter to Join</span>
             </>
           )}
         </div>

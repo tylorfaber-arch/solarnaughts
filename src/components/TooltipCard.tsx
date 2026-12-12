@@ -18,7 +18,7 @@ export function AbilityTooltipCard({
   mode?: 'hud' | 'select';
 }) {
   return (
-    <div className="pointer-events-none w-[290px] sm:w-[310px] rounded-xl bg-[#070A14]/98 border border-amber-400/55 shadow-2xl shadow-black/80 p-3.5 text-left">
+    <div className="relic-panel pointer-events-none w-[290px] sm:w-[310px] rounded-xl bg-[#070A14]/98 border border-amber-400/55 shadow-2xl shadow-black/80 p-3.5 text-left">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-800/90">
         <div className="min-w-0">
@@ -103,7 +103,7 @@ export function UpgradeTooltipCard({ data }: { data: UpgradeTooltipData }) {
 
   return (
     <div
-      className={`pointer-events-none w-[295px] sm:w-[320px] rounded-xl bg-[#070A14]/98 border ${asp.border} shadow-2xl shadow-black/85 p-3.5 text-left`}
+      className={`relic-panel pointer-events-none w-[295px] sm:w-[320px] rounded-xl bg-[#070A14]/98 border ${asp.border} shadow-2xl shadow-black/85 p-3.5 text-left`}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-800/90">
@@ -213,7 +213,7 @@ export function SimpleTooltipCard({
   lines: Array<{ label: string; value?: string; accent?: 'gold' | 'emerald' | 'sky' }>;
 }) {
   return (
-    <div className="pointer-events-none w-[235px] rounded-xl bg-[#070A14]/98 border border-slate-600/80 shadow-2xl shadow-black/85 p-3 text-left">
+    <div className="relic-panel pointer-events-none w-[235px] rounded-xl bg-[#070A14]/98 border border-slate-600/80 shadow-2xl shadow-black/85 p-3 text-left">
       <div className="font-display text-xs font-extrabold text-white pb-1.5 border-b border-slate-800/90">
         {title}
       </div>

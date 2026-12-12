@@ -1,0 +1,211 @@
+/* Dark iron, gilded tooling and one enamel colour from the current champion. */
+.citadel {
+  --brass: #ab8954;
+  --ivory: #faedd1;
+  --rule: #b4976052;
+  --wash: color-mix(in srgb, var(--enamel) 13%, transparent);
+  --rim: color-mix(in srgb, var(--enamel) 46%, #302c23);
+  color: #e1dfda;
+}
+.citadel .relic-panel {
+  border-radius: 2px;
+  background: radial-gradient(ellipse at top left, var(--wash), transparent 75%),
+    linear-gradient(155deg, #1b1c20fa, #0a0d13fc 74%);
+  box-shadow: inset 0 0 0 3px #090b0e, inset 0 0 0 4px #c4a56c29, 0 7px 18px #0007;
+}
+.citadel :is(button, input) { border-radius: 2px }
+.citadel :focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px }
+.champion-crest { width: 120px; color: var(--enamel); margin: auto; filter: drop-shadow(0 1px 2px black) }
+.lobby {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow-y: auto;
+  background: #080a0d;
+}
+.lobby > img, .lobby-shade { position: fixed; inset: 0; z-index: -1 }
+.lobby-shade {
+  background: linear-gradient(#06080c77, #0a0d10b8 55%, #05070ae8),
+    linear-gradient(90deg,#090b10d9,transparent 70%,#0c0b0c80);
+}
+.hall {
+  width: min(94%, 1440px);
+  margin: auto;
+  padding: clamp(12px, 2vh, 26px) 0;
+  display: grid;
+  gap: clamp(10px, 1.8vh, 22px);
+}
+.masthead, .roster-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px }
+.wordmark { width: clamp(240px, 38vh, 355px); height: auto }
+.masthead-rule { flex: 1; height: 1px; background: linear-gradient(to right, #c5a46f85, #c5a46f18) }
+.masthead button, .voice-sample {
+  background: #0b0e11e0; border: 1px solid var(--rule); color: var(--ivory); cursor: pointer;
+}
+.masthead button:hover, .voice-sample:hover { border-color: var(--enamel); color: var(--enamel) }
+.roster-heading { margin-bottom: 9px; flex-wrap: wrap; gap: 6px }
+.roster-heading h2, .launch h2 { font-size: clamp(16px, 1.5vw, 21px); color: var(--ivory); font-weight: 700 }
+.roster-heading > div, .launch .modes { border-radius: 1px; border-color: var(--rule); background: #090b0fcf }
+.lobby button[aria-pressed="true"]:not(.champion-tile) { background: #392f20; color: #ffe5ae; box-shadow: inset 0 -2px #bf985b }
+.portraits { display: grid; grid-template-columns: repeat(10, minmax(0,1fr)); gap: clamp(4px,.65vw,10px) }
+.champion-tile {
+  position: relative; height: clamp(85px, 14vh, 145px); isolation: isolate;
+  border: 1px solid #746450; cursor: pointer; background: #131519; transition: border-color .2s;
+}
+.champion-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; z-index: -1 }
+.champion-tile span {
+  display: flex; justify-content: center; align-items: end; height: 100%; padding: 0 1px 5px;
+  font: 700 clamp(10px,.9vw,14px) var(--font-display); color: #f3e8d4; text-shadow: 0 1px 3px black;
+  background: linear-gradient(transparent 49%, #040609e8 92%);
+}
+.champion-tile:hover { border-color: #ecd4a2 }
+.champion-tile[aria-pressed=true] {
+  border-color: var(--enamel); box-shadow: 0 0 0 2px #080a0c, 0 0 0 3px var(--rim);
+}
+.champion-tile[aria-pressed=true] span { color: var(--enamel) }
+.champion-tile[aria-pressed=true]::after {
+  content: ''; position: absolute; bottom: -5px; left: calc(50% - 4px); width: 8px; height: 8px;
+  background: var(--enamel); border: 1px solid #191d1c; transform: rotate(45deg);
+}
+.selection { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 29%, 395px); gap: clamp(12px,1.4vw,23px) }
+.dossier, .launch { position: relative; border: 1px solid #927447 }
+.dossier { display: grid; grid-template-columns: 45% 1fr; min-height: min(54vh, 560px) }
+.portrait-stage { position: relative; margin: 5px 0 5px 5px; overflow: hidden; background: var(--wash) }
+.portrait-stage img { width: 100%; height: 100%; position: absolute; object-fit: cover; object-position: center 28%; animation: reveal .35s ease-out }
+@keyframes reveal { from { opacity: .35; transform: scale(1.03) } }
+.portrait-stage::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(0deg, #080a0efc, #080a0ebd 17%, transparent 47%), linear-gradient(90deg, transparent 83%, #10141693);
+}
+.portrait-caption { position: absolute; z-index: 1; inset: auto 4px 6%; text-align: center; text-shadow: 0 2px 5px #000 }
+.portrait-caption h1 { color: var(--ivory); font-weight: 800; font-size: clamp(23px, 2.35vw, 39px); line-height: 1.13; text-wrap: balance }
+.portrait-caption p { color: var(--enamel); font-size: 13px; font-weight: 600; letter-spacing: .07em; margin-top: 6px }
+.champion-info, .launch, .launch-settings { display: flex; flex-direction: column; gap: clamp(9px,1.45vh,18px) }
+.champion-info, .launch { justify-content: space-between; padding: clamp(16px,1.6vw,26px); min-width: 0 }
+.inscription { font: 700 clamp(12px,1vw,16px) var(--font-display); color: var(--enamel); letter-spacing: .05em }
+.voice-sample { padding: 6px }
+.lore, .spell p, .builds, .launch p { font-size: clamp(12px,.93vw,14px); line-height: 1.5; color: #c8c6c1 }
+.attributes {
+  display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 7px 0; border-block: 1px solid var(--rule);
+  color: #c4b79e; font-size: 12px;
+}
+.attributes b, .builds b { color: #f1d49a; margin-right: 4px }
+.spellbook { display: grid; gap: clamp(10px, 1.8vh, 19px) }
+.spell { display: grid; grid-template-columns: 40px 1fr; align-items: start; gap: 12px; cursor: help }
+.spell-icon, .match .ability-slot {
+  display: grid; place-items: center; border: 1px solid var(--rim); color: var(--enamel);
+  background: radial-gradient(ellipse at 50% 15%, var(--wash), transparent 90%), #070a0f;
+  box-shadow: inset 0 0 0 2px #080b0d, inset 0 0 0 3px #f1d49a24;
+}
+.spell-icon { height: 40px }
+.spell:hover .spell-icon, .spell:focus .spell-icon { border-color: var(--enamel) }
+.spell h4 { font-size: clamp(13px,1vw,15px); font-weight: 700; color: var(--ivory) }
+.spell small { color: #cbb388; font-size: 11px }
+.spell p { margin-top: 2px; line-height: 1.4 }
+.builds { font-size: 11px; color: #b2b0ac; border-top: 1px solid var(--rule); padding-top: 9px }
+.audition { position: absolute; inset: auto 5px 5px; background: #080a0df7; z-index: 2; padding: 8px 14px }
+.lobby .launch { background: linear-gradient(#1e1e1ef5, #0f1014fc 70%); gap: 15px }
+.launch h2 { display: flex; gap: 12px; align-items: center; justify-content: center }
+.launch h2::before, .launch h2::after { content: ''; height: 1px; flex: 1; background: var(--rule) }
+.launch input { width: 100%; min-width: 0; background: #090b0e; border-color: #53493a }
+.launch input:focus { border-color: var(--brass) }
+.launch .text-slate-400, .launch .text-slate-500 { color: #b7b5b1 }
+.launch .enter-arena {
+  width: 100%; padding: 13px 5px; cursor: pointer; font-size: 16px; font-weight: 800; color: #211708;
+  background: linear-gradient(175deg, #ffe8ac, #d9af64 54%, #ab7a36);
+  border: 1px solid #f8d697;
+  box-shadow: inset 0 0 0 2px #89622c, inset 0 0 0 3px #ffe3a1, 0 4px 12px #000a;
+}
+.enter-arena:hover { filter: brightness(1.12) }
+.enter-arena:active { transform: translateY(1px) }
+.lobby footer { background: #090b0fdf; color: #b6b1a9 }
+.lobby footer strong { color: #e6cf9f }
+
+/* Keep all gameplay cues in their normal colours and positions across champions. */
+.match .relic-panel > .champion-crest { flex-shrink: 0; margin-block: 0 }
+.match .match-clock { background: linear-gradient(100deg,#102333fa,#111317 46% 54%,#2b121afa); border-color: #927447 }
+.match-clock::after {
+  content: ''; width: 9px; height: 9px; background: #e2be79; position: absolute; bottom: -5px;
+  left: calc(50% - 4px); border: 2px solid #141414; transform: rotate(45deg);
+}
+.match .hud-top > :first-child, .match .hud-top button:not(:first-child) { border-radius: 1px; border-color: var(--rule) }
+.match .unit-portrait { width: 60px; height: 64px; border-color: var(--rim); box-shadow: 0 0 0 2px #07090b,0 0 0 3px var(--rule) }
+.unit-name { color: var(--enamel); font-size: 13px }
+.life-meter::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px), #050a1190 calc(10% - 1px) 10%),
+    linear-gradient(#fff3,transparent 50%,#0004);
+}
+.match .spell-dock { border-color: var(--rim); gap: 7px; padding: 12px 14px 10px }
+.spell-dock > .champion-crest { position: absolute; width: 112px; left: calc(50% - 56px); bottom: calc(100% - 14px); pointer-events: none }
+.match .ability-slot { display: flex; border-radius: 1px; width: 64px; height: 64px }
+.match .ability-slot[data-cooling=true] { border-color: #494644 }
+.match .ability-slot:hover { border-color: var(--ivory) }
+.match .tactical-map { border-color: #8c734b }
+.match .forge { border-color: var(--brass) }
+.forge .forge-heading { background: linear-gradient(105deg,var(--wash),#14161a); border-color: var(--rule) }
+.forge .forge-heading img { border-radius: 1px; border-color: var(--enamel) }
+.forge .forge-rail { background: linear-gradient(180deg, var(--wash),transparent 50%),#090c11; border-color: var(--rule) }
+.forge .talent { border-radius: 2px; background-image: linear-gradient(135deg, #faedd107,transparent 70%) }
+.forge .talent[data-owned=true] { box-shadow: inset 3px 0 var(--enamel) }
+.forge .talent[aria-disabled=false]:hover { border-color: var(--enamel); background-color: #232421 }
+@media (min-width: 1120px) {
+  .hud-bottom, .hud-top { display: grid; grid-template-columns: 1fr auto 1fr }
+  .hud-bottom > :first-child, .hud-top > :first-child { justify-self: start }
+  .hud-bottom > :last-child, .hud-top > :last-child { justify-self: end }
+}
+@media (max-height: 780px) and (min-width: 980px) {
+  .hall { gap: 10px; padding: 10px 0 }
+  .champion-tile { height: clamp(75px,12vh,94px) }
+  .launch, .launch-settings, .champion-info, .spellbook { gap: 8px }
+  .launch, .champion-info { padding: 16px }
+  .launch .enter-arena { padding-block: 10px }
+  .lobby footer { padding-block: 6px }
+}
+@media (max-width: 1119px) {
+  .hud-top > :first-child { flex-wrap: wrap; max-width: 208px; gap: 4px }
+  .match .match-clock { gap: 6px; padding-inline: 12px }
+  .match .tactical-map > div { width: 190px }
+  .match .ability-slot { width: 53px; height: 58px }
+  .dossier { grid-template-columns: 39% 1fr }
+  .champion-info { padding-inline: 12px }
+  .spell { grid-template-columns: 33px 1fr; gap: 8px }
+  .spell-icon { height: 34px }
+  .spell small { font-size: 10px }
+  .champion-tile span { font-family: var(--font-body) }
+}
+@media (max-width: 979px) {
+  .hall { grid-template-columns: minmax(0,1fr) }
+  .selection { grid-template-columns: minmax(0,1fr) }
+  .portraits { grid-template-columns: repeat(5,minmax(0,1fr)) }
+  .champion-tile { height: clamp(72px,12vw,105px) }
+  .launch { padding: 20px }
+  .lobby footer { padding: 10px 3%; line-height: 1.7 }
+  .match .hud-bottom { gap: 5px }
+  .match .unit-portrait { width: 42px; height: 50px }
+}
+@media (max-width: 790px) {
+  .match .tactical-map { display: none }
+  .hud-top { flex-wrap: wrap }
+  .hud-top .match-clock { order: -1; margin-inline: auto }
+  .match .hud-bottom { flex-wrap: wrap-reverse }
+}
+@media (max-width: 600px) {
+  .wordmark { width: min(55vw,240px) }
+  .masthead { gap: 4px }
+  .masthead-rule { display: none }
+  .dossier { grid-template-columns: minmax(0,1fr) }
+  .portrait-stage { height: min(86vw,360px); margin: 5px 5px 0 }
+  .champion-info { padding: 16px }
+  .champion-tile span { font-size: min(2.15vw,11px) }
+  .roster-heading h2 { font-size: 14px }
+  .roster-heading button { padding-inline: 6px }
+  .forge .forge-heading { flex-wrap: wrap; padding: 16px }
+  .match .hud-top .match-clock { gap: 2px; padding: 8px; zoom: .79 }
+}
+.practice-tip { padding: 14px 0; border-block: 1px solid var(--rule) }
+.practice-tip p { margin-top: 6px }
+@media (prefers-reduced-motion: reduce) {
+  .portrait-stage img { animation: none }
+}

@@ -1,7 +1,7 @@
 import type { HeroId } from './types';
 
 // Draw in local coordinates. Q opens along the aim axis, E rises from the floor.
-const emblems: Record<HeroId, string> = {
+export const emblems: Record<HeroId, string> = {
   marrow: 'M0 -12V7Q-10 12 -10 1L-6 4M0 7Q10 12 10 1L6 4M-5 -6H5',
   seraph: 'M0 11V-10M-10 -4H10M-8 0L0 8L8 0',
   korak: 'M-9 -6L0 -11L9 -6V2L4 5V10H-4V5L-9 2ZM-6 -3L-3 0M6 -3L3 0',

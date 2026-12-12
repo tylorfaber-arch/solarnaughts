@@ -18,3 +18,11 @@ Keep the drop-pod entry, two-lane pushes, Relic economy, branching builds and to
 5. **Measure progression.** Track first upgrade time, time between tower losses and the frequency of comebacks after first tower. Change wave scaling only if playtests show long stalls or unavoidable snowballs.
 
 The automated tests cover simulation behavior. The cast art was checked on a headless canvas. Live match pacing, sound mix, touch controls and multiplayer latency still need playtesting.
+
+## Fair play and cosmetics
+
+Keep the full champion roster, talent choices and gameplay information available to everyone. Earn Relics inside the match. Every player starts a new match under the same rules. Purchases must never grant resources, faster progression, stronger abilities, extra vision, shorter cooldowns or earlier access to a stronger champion.
+
+The ten default themes are free. If a shop is added, start with portrait frames, alternate costumes, victory poses and banners. Keep cosmetic ownership outside the combat simulation and use the same rules for a future Roblox version.
+
+For alternate spell effects, keep the original warning, timing, footprint, team colours, brightness envelope and audio cues. Preserve silhouettes and visibility during cloaking. Check both teams at low graphics settings and allow players to show default combat effects. Reject a cosmetic if it makes a cast harder to spot or easier to aim.

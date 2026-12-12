@@ -1724,7 +1724,7 @@ function drawReliquaryTower(
       ctx.stroke();
     }
 
-    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 10px "Plus Jakarta Sans Variable", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FDE68A';
     ctx.fillText('SHIELDED (DESTROY OUTER)', t.x, t.y - h - 14);
@@ -1955,7 +1955,7 @@ function drawAncientCore(
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 11px "Plus Jakarta Sans Variable", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#E2E8F0';
     ctx.fillText('SHIELDED — DESTROY AN INNER TOWER', core.x, core.y - coreH - 14);
@@ -4745,24 +4745,42 @@ function drawHeroOverheadHud(
   }
 
   if (h.isPlayer) {
-    ctx.fillStyle = '#FBBF24';
+    // Flank the player marker with Q and E readiness, in the same order as the dock.
+    for (const side of [-1, 1]) {
+      const ready = (side < 0 ? h.skill1Cd : h.skill2Cd) <= 0;
+      ctx.fillStyle = ready ? accentColor : INK;
+      ctx.strokeStyle = ready ? INK : '#7c838b';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(10 * side, y - 11);
+      ctx.lineTo(15 * side, y - 15);
+      ctx.lineTo(21 * side, y - 11);
+      ctx.lineTo(15 * side, y - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#FBD585';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, y - 5);
-    ctx.lineTo(-6, y - 13);
-    ctx.lineTo(6, y - 13);
+    ctx.lineTo(-7, y - 15);
+    ctx.lineTo(0, y - 12);
+    ctx.lineTo(7, y - 15);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else {
-    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 10px "Plus Jakarta Sans Variable", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = h.team === 'blue' ? '#BAE6FD' : '#FECDD3';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.5;
-    ctx.strokeText(h.name.split(' ')[0], 0, y - 4);
-    ctx.fillText(h.name.split(' ')[0], 0, y - 4);
+    const name = HERO_MAP[h.heroId].name;
+    const label = h.name === name || h.name === name + ' (Bot)' ? name.split(' ').at(-1)! : h.name;
+    ctx.strokeText(label, 0, y - 4, 88);
+    ctx.fillText(label, 0, y - 4, 88);
   }
 
   ctx.fillStyle = accentColor;
@@ -5341,7 +5359,7 @@ function drawEndCinematicOverlay(
     // Metallic Proclamation Typography
     const title = isWin ? 'VICTORY' : 'DEFEAT';
     const fontSize = Math.round(Math.min(76, Math.max(46, width * 0.062)));
-    ctx.font = `900 ${fontSize}px "Cinzel", "Bricolage Grotesque", serif`;
+    ctx.font = `900 ${fontSize}px "Cinzel Variable", "Bricolage Grotesque", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 8;
