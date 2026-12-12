@@ -1,3 +1,4 @@
+import { fastFallSpeed } from './movement';
 import { gameAudio } from './audio';
 import { gameVoices } from './voices';
 import {
@@ -141,6 +142,7 @@ export class GameEngine {
   private camX = 0;
   private camY = 0;
   private particles: Particle[] = [];
+  private damageLabels = new Map<string, { label: FloatingText; total: number }>();
   private floatingTexts: FloatingText[] = [];
   private endCinematic: (EndCinematicRenderState & { burstStage: number }) | null = null;
 
@@ -219,6 +221,7 @@ export class GameEngine {
     this.phase = 'PLAYING';
     this.endCinematic = null;
     this.particles = [];
+    this.damageLabels.clear();
     this.floatingTexts = [];
     this.camX = Math.max(0, p.dropPodX - this.viewW * 0.5);
     this.camY = Math.max(0, Math.min(WORLD_H - this.viewH, 260));
@@ -1080,6 +1083,9 @@ export class GameEngine {
       }
     }
 
+    if (pkt.wantDrop && !kin.grounded && !pkt.wantJump) {
+      kin.vy = fastFallSpeed(kin.vy, pkt.holdingJump);
+    }
     if (pkt.wantDrop && kin.grounded) {
       kin.dropThrough = 0.24;
       kin.grounded = false;
@@ -1782,6 +1788,26 @@ export class GameEngine {
             this.addShake(5.5);
           }
         }
+      } else if (ev.kind === 'damage' && ev.ownerId === this.playerEntityId) {
+        // Group pellets and rapid ticks by victim. Shield and health use separate lanes.
+        for (const shield of [false, true]) {
+          const amount = shield ? ev.absorbed : ev.amount;
+          if (amount <= 0) continue;
+          const key = ev.victimId + (shield ? ':shield' : ':hp');
+          let entry = this.damageLabels.get(key);
+          if (!entry || entry.label.life < 0.62) {
+            const label = this.spawnText(ev.x + (shield ? -30 : 30), ev.y - 30, '', shield ? '#67E8F9' : '#FFF4C2');
+            entry = { label, total: 0 };
+            this.damageLabels.set(key, entry);
+          }
+          entry.total += amount;
+          entry.label.text = (shield ? '◇ ' : '') + Math.max(1, Math.round(entry.total));
+          entry.label.scale = Math.min(1.55, 1 + entry.total / 240);
+        }
+        if (ev.broken) {
+          this.spawnText(ev.x, ev.y - 56, 'BREAK', '#67E8F9');
+          this.spawnParticles(ev.x, ev.y + 16, '#A5F3FC', 12, 220, 'square');
+        }
       } else if (ev.kind === 'hit') {
         this.spawnParticles(ev.x, ev.y, ev.color, 6, 130, 'spark');
         if (ev.ownerId === this.playerEntityId) gameAudio.hitConfirm();
@@ -2017,8 +2043,8 @@ export class GameEngine {
     });
   }
 
-  private spawnText(x: number, y: number, text: string, color: string, scale = 1): void {
-    this.floatingTexts.push({
+  private spawnText(x: number, y: number, text: string, color: string, scale = 1): FloatingText {
+    const label = {
       x,
       y,
       vy: -52,
@@ -2027,7 +2053,9 @@ export class GameEngine {
       life: 0.85,
       maxLife: 0.85,
       scale,
-    });
+    };
+    this.floatingTexts.push(label);
+    return label;
   }
 
   private updateEffects(dt: number): void {

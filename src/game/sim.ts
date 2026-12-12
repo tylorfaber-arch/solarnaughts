@@ -1,3 +1,4 @@
+import { fastFallSpeed } from './movement';
 import { sweepHero, type HeroHit } from './hitboxes';
 import {
   ASCENSION_INFUSIONS,
@@ -49,6 +50,8 @@ const nextId = (prefix: string) => `${prefix}_${simUidCounter++}`;
 export interface HumanInputState extends PlayerInputPacket {
   queuedJump: boolean;
   queuedDrop: boolean;
+  skill1Until: number;
+  skill2Until: number;
   queuedSkill1: boolean;
   queuedSkill2: boolean;
   queuedRecall: boolean;
@@ -462,7 +465,9 @@ export class ArenaSimulation {
       aimWorldY: safeAimY,
       queuedJump: (existing?.queuedJump ?? false) || packet.wantJump,
       queuedDrop: (existing?.queuedDrop ?? false) || packet.wantDrop,
+      skill1Until: packet.wantSkill1 ? this.matchTime + 0.14 : existing?.skill1Until ?? 0,
       queuedSkill1: (existing?.queuedSkill1 ?? false) || packet.wantSkill1,
+      skill2Until: packet.wantSkill2 ? this.matchTime + 0.14 : existing?.skill2Until ?? 0,
       queuedSkill2: (existing?.queuedSkill2 ?? false) || packet.wantSkill2,
       queuedRecall: (existing?.queuedRecall ?? false) || packet.wantRecall,
     });
@@ -1353,8 +1358,8 @@ export class ArenaSimulation {
         holdingJump = input.holdingJump;
         wantDrop = input.queuedDrop;
         wantPrimary = input.wantPrimary;
-        wantSkill1 = input.queuedSkill1;
-        wantSkill2 = input.queuedSkill2;
+        wantSkill1 = input.queuedSkill1 && this.matchTime <= input.skill1Until;
+        wantSkill2 = input.queuedSkill2 && this.matchTime <= input.skill2Until;
         wantRecall = input.queuedRecall;
         h.aimAngle = input.aimAngle;
         aimWorldX = input.aimWorldX;
@@ -1363,8 +1368,9 @@ export class ArenaSimulation {
 
         input.queuedJump = false;
         input.queuedDrop = false;
-        input.queuedSkill1 = false;
-        input.queuedSkill2 = false;
+        // Keep early presses through the last few frames of cooldown or recovery.
+        input.queuedSkill1 = wantSkill1;
+        input.queuedSkill2 = wantSkill2;
         input.queuedRecall = false;
       }
     } else {
@@ -1478,6 +1484,9 @@ export class ArenaSimulation {
         }
       }
 
+      if (wantDrop && isHuman && !h.grounded && !wantJump && h.stunTimer <= 0) {
+        h.vy = fastFallSpeed(h.vy, holdingJump);
+      }
       if (wantDrop && h.grounded) {
         h.dropThroughTimer = 0.24;
         h.grounded = false;
@@ -1504,9 +1513,11 @@ export class ArenaSimulation {
       this.castPrimary(h, stats);
     }
     if (wantSkill1 && h.skill1Cd <= 0 && h.dashTimer <= 0) {
+      if (input) input.queuedSkill1 = false;
       this.castSkill1(h, stats, aimWorldX, aimWorldY);
     }
     if (wantSkill2 && h.skill2Cd <= 0 && h.dashTimer <= 0) {
+      if (input) input.queuedSkill2 = false;
       this.castSkill2(h, stats, aimWorldX, aimWorldY);
     }
   }
@@ -2678,7 +2689,7 @@ export class ArenaSimulation {
               kind: 'text',
               x: other.x,
               y: other.y - 44,
-              text: `CONTAGION ×${stacks}! (-${Math.round(burst)})`,
+              text: `CONTAGION ×${stacks}!`,
               color: '#A3E635',
               scale: 1.15,
             });
@@ -4234,12 +4245,21 @@ export class ArenaSimulation {
     armor = Math.min(0.78, armor);
     let dmg = Math.max(1, rawDamage * (1 - armor));
 
+    const shieldBefore = target.shield;
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, dmg);
       target.shield -= absorbed;
       dmg -= absorbed;
     }
 
+    if (attacker && attacker.team !== target.team && this.humanIds.has(attacker.id)) {
+      this.emitFx({
+        kind: 'damage', ownerId: attacker.id, victimId: target.id,
+        x: target.x, y: target.y - target.h / 2,
+        amount: Math.min(target.hp, dmg), absorbed: shieldBefore - target.shield,
+        broken: shieldBefore > 0 && target.shield <= 0,
+      });
+    }
     target.hp -= dmg;
     target.hitFlashTimer = 0.14;
     target.recallTimer = 0;

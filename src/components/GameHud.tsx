@@ -709,7 +709,8 @@ export function GameHud({
         <div className="pointer-events-auto relative relic-panel flex items-center gap-2.5 px-3 py-2 rounded-xl border border-amber-500/35">
           <RelicCorners />
           {abilities.map((ab) => {
-            const onCd = ab.cd > 0.05;
+            const onCd = ab.cd > 0;
+            const readySoon = ab.slot !== 'primary' && onCd && ab.cd <= 0.14;
             const cdPct = onCd ? Math.min(100, (ab.cd / Math.max(0.1, ab.maxCd)) * 100) : 0;
             const isHovered = hoveredAbility === ab.slot;
             const rowUpgradesCount = heroDef.upgrades
@@ -729,15 +730,23 @@ export function GameHud({
                       : 'border-slate-600/90 bg-[#121A2D]'
                 }`}
               >
+                {ab.slot !== 'primary' && (
+                  <div className="absolute inset-x-0 bottom-0 h-[3px] bg-slate-950">
+                    <div className="h-full" style={{
+                      width: `${100 - cdPct}%`,
+                      backgroundColor: readySoon ? '#fff' : heroDef.accentColor,
+                    }} />
+                  </div>
+                )}
                 {onCd && (
                   <div
-                    className="absolute inset-x-0 bottom-0 bg-[#050810]/85"
+                    className="absolute inset-x-0 bottom-[3px] bg-[#050810]/85"
                     style={{ height: `${cdPct}%` }}
                   />
                 )}
                 <div
                   className="relative z-10"
-                  style={{ color: onCd ? '#64748B' : heroDef.accentColor }}
+                  style={{ color: readySoon ? '#fff' : onCd ? '#64748B' : heroDef.accentColor }}
                 >
                   <AbilitySvgIcon icon={ab.meta.icon} className="w-5 h-5" />
                 </div>
@@ -746,7 +755,7 @@ export function GameHud({
                     onCd ? 'text-amber-300' : 'text-slate-200'
                   }`}
                 >
-                  {onCd ? `${ab.cd.toFixed(1)}s` : ab.extraLabel ?? (padMode ? PAD_SLOT_LABEL[ab.slot] : ab.meta.keyLabel.split(' ')[0])}
+                  {onCd ? `${(Math.ceil(ab.cd * 10) / 10).toFixed(1)}s` : ab.extraLabel ?? (padMode ? PAD_SLOT_LABEL[ab.slot] : ab.meta.keyLabel.split(' ')[0])}
                 </span>
 
                 {/* Upgrade rank pips along top edge of ability slot */}

@@ -708,7 +708,7 @@ export function TitleScreen({
               <span>
                 <strong className="text-slate-200">L-Stick</strong> Move ·{' '}
                 <strong className="text-slate-200">A</strong> Jump/Hover ·{' '}
-                <strong className="text-slate-200">B / Down</strong> Drop ·{' '}
+                <strong className="text-slate-200">B / Down</strong> Drop / Fast-fall ·{' '}
                 <strong className="text-slate-200">R-Stick</strong> Aim ·{' '}
                 <strong className="text-slate-200">RT</strong> Primary ·{' '}
                 <strong className="text-slate-200">LB/LT</strong> Skill 1 ·{' '}
@@ -724,7 +724,7 @@ export function TitleScreen({
                     <span>
             <strong className="text-slate-200">A/D</strong> Move ·{' '}
             <strong className="text-slate-200">W/Space</strong> Jump/Hover ·{' '}
-            <strong className="text-slate-200">S</strong> Drop ·{' '}
+            <strong className="text-slate-200">S</strong> Drop / Fast-fall ·{' '}
             <strong className="text-slate-200">LMB</strong> Primary ·{' '}
             <strong className="text-slate-200">Q/RMB</strong> Skill 1 ·{' '}
             <strong className="text-slate-200">E/Shift</strong> Skill 2 ·{' '}

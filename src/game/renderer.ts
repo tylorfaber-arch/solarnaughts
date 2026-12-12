@@ -1,3 +1,4 @@
+import { drawCastArt } from './castArt';
 import { HERO_MAP } from './heroes';
 import { BASE_ZONES, JUMP_PADS, PLATFORMS, WORLD_H, WORLD_W } from './map';
 import { ensureArenaArtLoaded, type ArenaArtAssets, type ProcessedSprite } from './sprites';
@@ -294,7 +295,8 @@ export function renderArena(
     const t = Math.max(0, ft.life / ft.maxLife);
     ctx.save();
     ctx.globalAlpha = Math.min(1, t * 1.6);
-    ctx.font = `800 ${Math.round(14 * ft.scale)}px "Bricolage Grotesque", sans-serif`;
+    const pop = 1 + 0.32 * Math.max(0, 1 - (ft.maxLife - ft.life) / 0.12);
+    ctx.font = `800 ${Math.round(14 * ft.scale * pop)}px "Bricolage Grotesque", sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = INK;
@@ -2480,6 +2482,8 @@ type HeroAnimAction =
 interface HeroAnimState {
   lastTime: number;
   prevGrounded: boolean;
+  fallSpeed: number;
+  landingForce: number;
   prevHp: number;
   prevSkill1Cd: number;
   prevSkill2Cd: number;
@@ -2491,6 +2495,7 @@ interface HeroAnimState {
   attackSwingSign: 1 | -1;
   castTimer: number;
   castDur: number;
+  castAngle: number;
   castSlot: 1 | 2;
   hurtTimer: number;
   action: HeroAnimAction;
@@ -2508,6 +2513,7 @@ function updateHeroAnimState(
     st = {
       lastTime: time,
       prevGrounded: h.grounded,
+      fallSpeed: 0, landingForce: 0,
       prevHp: h.hp,
       prevSkill1Cd: h.skill1Cd,
       prevSkill2Cd: h.skill2Cd,
@@ -2519,6 +2525,7 @@ function updateHeroAnimState(
       attackSwingSign: 1,
       castTimer: 0,
       castDur: 0.34,
+      castAngle: h.aimAngle,
       castSlot: 1,
       hurtTimer: 0,
       action: 'idle',
@@ -2532,17 +2539,21 @@ function updateHeroAnimState(
   // Detect landing impact transition (airborne -> grounded)
   if (!st.prevGrounded && h.grounded) {
     st.landTimer = 0.2;
+    st.landingForce = Math.min(1, Math.max(0, (st.fallSpeed - 300) / 500));
   }
+  st.fallSpeed = h.vy;
   st.prevGrounded = h.grounded;
 
   // Detect Skill 1 / Skill 2 casts (cooldown only ever jumps UP when a skill is used)
   if (h.skill1Cd > st.prevSkill1Cd + 0.25) {
     st.castDur = 0.34;
+    st.castAngle = h.aimAngle;
     st.castTimer = st.castDur;
     st.castSlot = 1;
     vfxCastBurst(h.x, h.y - 6, HERO_MAP[h.heroId]?.accentColor ?? '#FFFFFF', 1);
   } else if (h.skill2Cd > st.prevSkill2Cd + 0.25) {
     st.castDur = 0.38;
+    st.castAngle = h.aimAngle;
     st.castTimer = st.castDur;
     st.castSlot = 2;
     vfxCastBurst(h.x, h.y - 6, HERO_MAP[h.heroId]?.accentColor ?? '#FFFFFF', 2);
@@ -2851,54 +2862,7 @@ function drawHeroAttackVfx(
   }
 
   if (anim.castTimer > 0) {
-    const p = castProgress(anim);
-    ctx.save();
-    if (anim.castSlot === 1) {
-      // Skill 1: gathering sparks converge on the hand, then burst outward on release (p > 0.45)
-      ctx.translate(mx, my);
-      if (p < 0.45) {
-        const g = p / 0.45;
-        for (let i = 0; i < 6; i++) {
-          const ang = i * 1.047 + time * 7;
-          const rr = 26 * (1 - g) + 4;
-          ctx.globalAlpha = 0.5 + 0.5 * g;
-          ctx.fillStyle = i % 2 ? '#FFFFFF' : accentColor;
-          ctx.beginPath();
-          ctx.arc(Math.cos(ang) * rr, Math.sin(ang) * rr, 2.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else {
-        const r = (p - 0.45) / 0.55;
-        ctx.globalAlpha = 1 - r;
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 4 * (1 - r) + 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, 6 + r * 30, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    } else {
-      // Skill 2: rune circle under the feet that spins up and flares
-      const pulse = Math.sin(p * Math.PI);
-      ctx.translate(0, h.h / 2);
-      ctx.scale(1, 0.32);
-      ctx.globalAlpha = pulse;
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 7;
-      ctx.globalAlpha = pulse * 0.3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 30 + pulse * 14, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.globalAlpha = pulse;
-      ctx.beginPath();
-      ctx.arc(0, 0, 30 + pulse * 14, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([7, 6]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 20 + pulse * 10, time * 5, time * 5 + Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
+    drawCastArt(ctx, h.heroId, accentColor, anim.castSlot, castProgress(anim), anim.castAngle, h.h / 2);
   }
 }
 
@@ -3004,13 +2968,24 @@ export function drawHero(
     ctx.ellipse(0, h.h / 2 - 1, h.w * 0.96 * airScale, 9.5 * airScale, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  if (!h.grounded && h.vy > 570) {
+    ctx.strokeStyle = def.accentColor;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.65;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 16, 12);
+      ctx.lineTo(side * 22, 12 - h.vy * 0.08);
+      ctx.stroke();
+    }
+  }
   // Landing impact dust puff ring!
   if (anim.landTimer > 0) {
     const lp = 1 - anim.landTimer / 0.2;
     ctx.strokeStyle = `rgba(226, 232, 240, ${(0.75 * (1 - lp)).toFixed(2)})`;
     ctx.lineWidth = 3 * (1 - lp) + 1;
     ctx.beginPath();
-    ctx.ellipse(0, h.h / 2, h.w * (0.7 + lp * 0.95), 7 + lp * 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, h.h / 2, h.w * (0.7 + lp * (0.95 + anim.landingForce)), 7 + lp * 4, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   // Rhythmic sprint footstep dust puffs right beneath boots!
@@ -3123,19 +3098,6 @@ export function drawHero(
       ctx.arc(rx, ry, 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
-  }
-
-  // Skill Cast Surge Halo Ring
-  if (anim.castTimer > 0) {
-    const cp = castProgress(anim);
-    ctx.save();
-    ctx.strokeStyle = def.accentColor;
-    ctx.globalAlpha = (1 - cp) * 0.85;
-    ctx.lineWidth = 3.2 * (1 - cp) + 1;
-    ctx.beginPath();
-    ctx.arc(0, -10, 22 + cp * 36, 0, Math.PI * 2);
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -3324,33 +3286,17 @@ export function drawHero(
     if (anim.castTimer > 0) {
       const cp = castProgress(anim);
       if (anim.castSlot === 1) {
-        // Gather (crouch back) then thrust forward on release
-        if (cp < 0.45) {
-          const g = easeOut(cp / 0.45);
-          bodyLean -= 0.12 * g * aimFwd;
-          rootScaleX *= 1 + 0.06 * g;
-          rootScaleY *= 1 - 0.07 * g;
-        } else {
-          const r = (cp - 0.45) / 0.55;
-          const thrust = Math.sin(Math.min(1, r * 1.6) * Math.PI * 0.5) * (1 - r);
-          bodyLean += (0.28 * thrust - 0.12 * (1 - Math.min(1, r * 3))) * aimFwd;
-          lungeX += 8 * thrust * aimFwd;
-          rootScaleX *= 1 - 0.05 * thrust;
-          rootScaleY *= 1 + 0.07 * thrust;
-        }
+        // The projectile already exists on the first frame. Strike, then settle.
+        const thrust = (0.72 + 0.28 * Math.sin(cp * Math.PI * 4)) * (1 - cp) ** 2;
+        const forward = Math.cos(anim.castAngle) * h.facing;
+        bodyLean += 0.26 * thrust * forward;
+        lungeX += 9 * thrust * forward;
+        torsoRot += Math.sin(anim.castAngle) * thrust * 0.18;
       } else {
-        // Skill 2: squat, then rise up and stretch tall as the power releases
-        if (cp < 0.35) {
-          const g = easeOut(cp / 0.35);
-          rootScaleX *= 1 + 0.1 * g;
-          rootScaleY *= 1 - 0.1 * g;
-        } else {
-          const r = (cp - 0.35) / 0.65;
-          const up = Math.sin(Math.min(1, r * 1.4) * Math.PI * 0.5) * (1 - r * 0.6);
-          rootLift += 10 * up;
-          rootScaleX *= 1 - 0.06 * up;
-          rootScaleY *= 1 + 0.1 * up;
-        }
+        const rise = Math.sin(cp * Math.PI * 1.4) * (1 - cp);
+        rootLift += 13 * rise;
+        rootScaleX *= 1 - 0.09 * rise;
+        rootScaleY *= 1 + 0.12 * rise;
       }
     }
 

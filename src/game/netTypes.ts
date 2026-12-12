@@ -66,6 +66,7 @@ export type SimFxEvent =
       ownerId: string;
     }
   | { kind: 'explosion'; x: number; y: number; radius: number; color: string; heavy: boolean; ownerId: string }
+  | { kind: 'damage'; ownerId: string; victimId: string; x: number; y: number; amount: number; absorbed: number; broken: boolean }
   | { kind: 'hit'; x: number; y: number; color: string; ownerId: string }
   | { kind: 'solar'; x: number; y: number; amount: number; heroEntityId: string }
   | { kind: 'upgrade'; x: number; y: number; heroEntityId: string }

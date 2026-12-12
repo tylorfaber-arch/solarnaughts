@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
+    "test": "tsx --test tests/*.test.ts",
     "lint": "tsc --noEmit",
     "desktop": "vite build && npm --prefix desktop start",
     "desktop:dist": "vite build && npm --prefix desktop run dist"
