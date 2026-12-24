@@ -806,7 +806,6 @@ export function GameHud({
             >
               <div
                 className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#070A14]/92 border border-slate-700/85 shadow-xl"
-                style={{ borderLeftWidth: '3px', borderLeftColor: activeSubtitle.accentColor }}
               >
                 {activeSubtitle.portrait ? (
                   <img

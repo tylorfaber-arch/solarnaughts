@@ -404,7 +404,6 @@ export default function App() {
         <div className="pointer-events-none fixed inset-x-0 bottom-7 z-30 flex justify-center px-4">
           <div
             className="flex items-center gap-3 max-w-xl px-4 py-2.5 rounded-xl bg-[#070A14]/90 border border-amber-500/40 shadow-2xl"
-            style={{ borderLeftWidth: '3px', borderLeftColor: activeSubtitle.accentColor }}
           >
             {activeSubtitle.portrait && (
               <img
